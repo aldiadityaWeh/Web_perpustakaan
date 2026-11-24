@@ -44,10 +44,10 @@
         @endif
     </div>
 
-    <table>
+   <table>
         <thead>
             <tr>
-                <th width="11%">No Buku</th>
+                <th width="11%">Kode Buku</th>
                 <th width="12%">ISBN</th>
                 <th width="18%">Judul Buku</th>
                 <th width="14%">Katalog</th>
@@ -55,7 +55,7 @@
                 <th width="13%">Penerbit</th>
                 <th width="8%">Tanggal<br>Penerimaan</th>
                 <th width="5%">Jumlah<br>Buku</th>
-                <th width="6%">Keterangan</th>
+                <th width="6%">Rak</th>
             </tr>
         </thead>
         <tbody>
@@ -77,16 +77,12 @@
 
             @forelse($buku as $index => $item)
                 @php
-                    // Generate Kode Buku otomatis seperti KDBK201218001 jika tidak ada kolom kode_buku
-                    $tglKode = $item->created_at ? \Carbon\Carbon::parse($item->created_at)->format('dmy') : date('dmy');
-                    $noBuku = $item->kode_buku ?? ('KDBK' . $tglKode . str_pad($item->id, 3, '0', STR_PAD_LEFT));
-
                     $kategoriBuku = $item->kategori;
                     $tampilKatalog = $kamusDDC[$kategoriBuku] ?? ($kategoriBuku ? ucfirst($kategoriBuku) : '-');
                     $totalStok += (int) $item->stok;
                 @endphp
                 <tr>
-                    <td>{{ $noBuku }}</td>
+                    <td>{{ $item->kode_buku ?: '-' }}</td>
                     <td>{{ $item->isbn ?? '-' }}</td>
                     <td>{{ $item->judul }}</td>
                     <td>{{ $tampilKatalog }}</td>
@@ -94,7 +90,7 @@
                     <td>{{ $item->penerbit ?? '-' }}</td>
                     <td>{{ $item->created_at ? \Carbon\Carbon::parse($item->created_at)->format('d/m/Y') : '-' }}</td>
                     <td>{{ $item->stok }}</td>
-                    <td>{{ $item->keterangan ?? ($item->lokasi_rak ? 'Rak ' . $item->lokasi_rak : '-') }}</td>
+                    <td>{{ $item->rak ?: '-' }}</td>
                 </tr>
             @empty
                 <tr>

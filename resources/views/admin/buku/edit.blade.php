@@ -21,6 +21,17 @@
                 @csrf
                 @method('PUT') <!-- Wajib ada untuk proses Edit di Laravel -->
 
+                <!-- Pesan Error Validasi -->
+                @if ($errors->any())
+                    <div class="mb-6 p-4 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-xl text-red-600 dark:text-red-400 text-sm transition-colors">
+                        <ul class="list-disc pl-5">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 <div class="mb-6 p-5 border border-dashed border-gray-300 dark:border-slate-600 rounded-xl bg-gray-50/50 dark:bg-slate-900/50 transition-colors flex flex-col sm:flex-row gap-6 items-center">
 
                     <!-- Preview Foto Lama -->
@@ -43,9 +54,20 @@
                     </div>
                 </div>
 
-                <div class="mb-6">
-                    <label for="judul" class="block text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2">Judul Buku <span class="text-red-500">*</span></label>
-                    <input type="text" id="judul" name="judul" value="{{ old('judul', $buku->judul) }}" placeholder="Contoh: Laskar Pelangi" class="w-full px-4 py-3 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500" required>
+                <!-- Kode Buku & Judul Buku -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <!-- Kode Buku -->
+                    <div class="md:col-span-1">
+                        <label for="kode_buku" class="block text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2">Kode Buku <span class="text-red-500">*</span></label>
+                        <input type="text" id="kode_buku" name="kode_buku" value="{{ old('kode_buku', $buku->kode_buku) }}" maxlength="50" placeholder="Contoh: 900.01.013" class="w-full px-4 py-3 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 font-mono" required>
+                        <p class="text-[11px] text-gray-500 mt-1">Kode unik inventaris buku (tidak boleh sama).</p>
+                    </div>
+
+                    <!-- Judul Buku -->
+                    <div class="md:col-span-2">
+                        <label for="judul" class="block text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2">Judul Buku <span class="text-red-500">*</span></label>
+                        <input type="text" id="judul" name="judul" value="{{ old('judul', $buku->judul) }}" placeholder="Contoh: Laskar Pelangi" class="w-full px-4 py-3 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500" required>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
@@ -128,11 +150,11 @@
                     <!-- Jumlah Buku -->
                     <div>
                         <label for="stok" class="block text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2">Jumlah Buku (Stok) <span class="text-red-500">*</span></label>
-                        <input type="number" id="stok" name="stok" value="{{ old('stok', $buku->stok) }}" min="1" placeholder="Stok tersedia" class="w-full px-4 py-3 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500" required>
+                        <input type="number" id="stok" name="stok" value="{{ old('stok', $buku->stok) }}" min="0" placeholder="Stok tersedia" class="w-full px-4 py-3 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500" required>
                     </div>
 
                     <!-- Lokasi Rak -->
-                    <div class="md:col-span-2">
+                    <div>
                         <label for="rak" class="block text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2">Lokasi Rak <span class="text-red-500">*</span></label>
                         <input type="text" id="rak" name="rak" value="{{ old('rak', $buku->rak) }}" placeholder="Contoh: Rak A1" class="w-full px-4 py-3 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500" required>
                     </div>

@@ -174,20 +174,19 @@ class LaporanController extends Controller
             echo "<tr><th colspan='9'>Instansi: {$namaSekolah}</th></tr>";
             echo "<tr><td colspan='9'></td></tr>";
             echo "<tr style='background-color:#f2f2f2; font-weight:bold;'>";
-            echo "<th>No Buku</th><th>ISBN</th><th>Judul Buku</th><th>Katalog</th><th>Pengarang</th><th>Penerbit</th><th>Tanggal Penerimaan</th><th>Jumlah Buku</th><th>Keterangan</th>";
+            echo "<th>Kode Buku</th><th>ISBN</th><th>Judul Buku</th><th>Katalog</th><th>Pengarang</th><th>Penerbit</th><th>Tanggal Penerimaan</th><th>Jumlah Buku</th><th>Keterangan</th>";
             echo "</tr>";
 
             $totalStok = 0;
 
             foreach ($buku as $item) {
                 $totalStok += (int) $item->stok;
-                $tglKode = $item->created_at ? Carbon::parse($item->created_at)->format('dmy') : date('dmy');
-                $noBuku = $item->kode_buku ?? ('KDBK' . $tglKode . str_pad($item->id, 3, '0', STR_PAD_LEFT));
+                $kodeBuku = $item->kode_buku ?: '-';
                 $tglInput = $item->created_at ? Carbon::parse($item->created_at)->format('d/m/Y') : '-';
-                $ket = $item->keterangan ?? ($item->lokasi_rak ? 'Rak ' . $item->lokasi_rak : '-');
+                $ket = $item->rak ?: '-';
 
                 echo "<tr>";
-                echo "<td style='text-align:center;'>" . e($noBuku) . "</td>";
+                echo "<td style=\"text-align:center; mso-number-format:'\@';\">" . e($kodeBuku) . "</td>";
                 echo "<td style='text-align:center;'>'" . e($item->isbn ?? '-') . "</td>";
                 echo "<td style='text-align:center;'>" . e($item->judul) . "</td>";
                 echo "<td style='text-align:center;'>" . e($item->kategori ?? '-') . "</td>";
@@ -210,7 +209,6 @@ class LaporanController extends Controller
             'Content-Type' => 'application/vnd.ms-excel',
         ]);
     }
-
     private function exportExcelAnggota($anggota, $pengaturan, $kelasDipilih = 'all')
     {
         $suffixKelas = ($kelasDipilih !== 'all' && $kelasDipilih !== 'semua' && $kelasDipilih !== '') ? "Kelas_" . str_replace(' ', '_', $kelasDipilih) : "Semua_Kelas";

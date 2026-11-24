@@ -54,8 +54,19 @@
             align-items: center;
             font-size: 16px;
             font-weight: bold;
-            line-height: 1.6;
+            line-height: 1.35;
             color: #000;
+        }
+        .label-footer {
+            border-top: 1px solid #d1d5db;
+            padding: 4px 6px;
+            text-align: center;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: bold;
+            color: #111827;
+            letter-spacing: 0.3px;
+            word-break: break-all;
         }
     </style>
 </head>
@@ -108,7 +119,7 @@
                 // Jika kelas 300 (Putih), tambahkan garis bawah agar tidak menyatu dengan warna kertas
                 $borderBottom = $awalan == '3' ? 'border-bottom: 2px solid #000;' : '';
 
-                // Logika Kode Buku (Call Number)
+                // Logika Call Number (Nomor Panggil)
                 $kodePenulis = strtoupper(substr($b->pengarang ?? 'NN', 0, 3));
                 $kodeJudul = strtolower(substr($b->judul ?? 'b', 0, 1));
 
@@ -128,6 +139,11 @@
                     <div>{{ $kodeDdcPrint }}</div>
                     <div>{{ $kodePenulis }}</div>
                     <div>{{ $kodeJudul }}</div>
+                </div>
+
+                <!-- Footer Kode Buku Unik -->
+                <div class="label-footer">
+                    {{ $b->kode_buku ?: '-' }}
                 </div>
             </div>
         @endforeach

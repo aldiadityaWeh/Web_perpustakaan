@@ -57,8 +57,13 @@
             <div class="w-full md:w-2/3 flex flex-col gap-6">
 
                 <div class="border-b border-gray-100 dark:border-slate-700 pb-4 transition-colors">
-                    <div class="inline-block px-3 py-1 bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-400 text-[11px] font-bold rounded-lg uppercase tracking-wider mb-3 transition-colors border border-purple-200 dark:border-purple-500/30">
-                        Kategori Utama: {{ $buku->kategori }}
+                    <div class="flex flex-wrap items-center gap-2 mb-3">
+                        <span class="inline-block px-3 py-1 bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-400 text-[11px] font-bold rounded-lg uppercase tracking-wider transition-colors border border-purple-200 dark:border-purple-500/30">
+                            Kategori Utama: {{ $buku->kategori }}
+                        </span>
+                        <span class="inline-block px-3 py-1 bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 text-[11px] font-bold font-mono rounded-lg tracking-wider transition-colors border border-blue-200 dark:border-blue-500/30">
+                            Kode: {{ $buku->kode_buku ?? '-' }}
+                        </span>
                     </div>
                     <h2 class="text-3xl font-extrabold text-gray-800 dark:text-slate-100 leading-tight mb-2 transition-colors">{{ $buku->judul }}</h2>
                     <p class="text-lg text-gray-600 dark:text-slate-400 flex items-center gap-2 transition-colors">
@@ -68,14 +73,22 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-6 gap-x-8">
                     <div>
+                        <p class="text-xs font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider mb-1">Kode Buku</p>
+                        <p class="font-medium text-gray-800 dark:text-slate-200">
+                            <span class="bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 px-2.5 py-0.5 rounded border border-purple-200 dark:border-purple-500/20 font-mono text-sm font-bold shadow-sm transition-colors">
+                                {{ $buku->kode_buku ?? '-' }}
+                            </span>
+                        </p>
+                    </div>
+                    <div>
                         <p class="text-xs font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider mb-1">Nomor ISBN</p>
-                        <p class="font-medium text-gray-800 dark:text-slate-200">{{ $buku->isbn ?? '-' }}</p>
+                        <p class="font-medium text-gray-800 dark:text-slate-200 font-mono">{{ $buku->isbn ?? '-' }}</p>
                     </div>
                     <div>
                         <p class="text-xs font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider mb-1">Klasifikasi DDC</p>
                         <p class="font-medium text-gray-800 dark:text-slate-200">
                             <span class="bg-gray-100 dark:bg-slate-700 px-2 py-0.5 rounded border border-gray-200 dark:border-slate-600 font-mono text-sm shadow-sm transition-colors">
-                                {{ $buku->ddc ?? $buku->kategori }}
+                                {{ $buku->ddc ?: $buku->kategori }}
                             </span>
                         </p>
                     </div>

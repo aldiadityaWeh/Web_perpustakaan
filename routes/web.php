@@ -102,6 +102,9 @@ Route::middleware('auth')->group(function () {
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'role:admin'])->group(function () {
+    // --- Generate Kode Buku Otomatis ---
+    Route::get('/admin/generate-kode-buku', [BukuController::class, 'generateKode'])->name('buku.generateKode');
+
     // --- Rute Edit, Update, & Destroy Buku ---
     Route::get('/admin/buku/{buku}/edit', [BukuController::class, 'edit'])->name('buku.edit');
     Route::put('/admin/buku/{buku}', [BukuController::class, 'update'])->name('buku.update');

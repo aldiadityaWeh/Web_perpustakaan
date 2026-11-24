@@ -38,10 +38,22 @@
                     <p class="text-xs text-gray-500 dark:text-slate-500 mt-2">Format yang diizinkan: JPG, JPEG, PNG. Maksimal ukuran: 2MB.</p>
                 </div>
 
-                <!-- Judul Buku -->
-                <div class="mb-6">
-                    <label for="judul" class="block text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2">Judul Buku <span class="text-red-500">*</span></label>
-                    <input type="text" id="judul" name="judul" value="{{ old('judul') }}" placeholder="Contoh: Laskar Pelangi" class="w-full px-4 py-3 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500" required>
+                <!-- Kode Buku & Judul Buku -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <!-- Kode Buku -->
+                    <div class="md:col-span-1">
+                        <label for="kode_buku" class="block text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2">
+                            Kode Buku <span class="text-[10px] font-bold px-2 py-0.5 ml-1 rounded bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300">Otomatis</span>
+                        </label>
+                        <input type="text" id="kode_buku" name="kode_buku" data-url="{{ route('buku.generateKode') }}" value="{{ old('kode_buku') }}" placeholder="Pilih Kategori / DDC..." readonly class="w-full px-4 py-3 border border-gray-200 dark:border-slate-700 bg-gray-100 dark:bg-slate-800/80 rounded-xl outline-none transition-colors text-sm text-purple-700 dark:text-purple-300 placeholder-gray-400 dark:placeholder-slate-500 font-mono font-bold cursor-not-allowed">
+                        <p class="text-[11px] text-gray-500 mt-1">Dibuat otomatis sesuai kode DDC.</p>
+                    </div>
+
+                    <!-- Judul Buku -->
+                    <div class="md:col-span-2">
+                        <label for="judul" class="block text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2">Judul Buku <span class="text-red-500">*</span></label>
+                        <input type="text" id="judul" name="judul" value="{{ old('judul') }}" placeholder="Contoh: Laskar Pelangi" class="w-full px-4 py-3 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500" required>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
@@ -146,4 +158,5 @@
             </form>
         </div>
     </div>
+    <script src="{{ asset('js/generate-kode-buku.js') }}"></script>
 </x-admin-layout>

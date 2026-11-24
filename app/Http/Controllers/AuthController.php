@@ -61,7 +61,7 @@ class AuthController extends Controller
         // 2. Auth::attempt sekarang mencocokkan email, password, DAN role di database
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
-            
+
             // Redirect langsung ke dashboard admin setelah berhasil login
             return redirect()->intended('/admin/dashboard')->with('success', 'Selamat datang kembali!');
         }
