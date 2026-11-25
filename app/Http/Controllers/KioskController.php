@@ -48,11 +48,22 @@ class KioskController extends Controller
             return redirect()->route('kiosk.index')->with('error', 'Silakan masukkan NIS terlebih dahulu.');
         }
 
+        $anggotaId = Session::get('kiosk_anggota_id');
+
         // Ambil data buku yang stoknya masih ada, lalu kelompokkan berdasarkan kategori
         $bukus = Buku::where('stok', '>', 0)->orderBy('judul', 'asc')->get()->groupBy('kategori');
-        $pengaturan = Pengaturan::first() ?? new Pengaturan(['maksimal_buku_pinjam' => 3, 'maksimal_hari_pinjam' => 7]);
+        $pengaturan = Pengaturan::first() ?? new Pengaturan([
+            'maksimal_buku_pinjam' => 3,
+            'maksimal_hari_pinjam' => 7,
+        ]);
 
-        return view('admin.kiosk.katalog', compact('bukus', 'pengaturan'));
+        // Hitung pinjaman aktif & sisa kuota siswa saat ini
+        $sedangDipinjam = Peminjaman::where('anggota_id', $anggotaId)
+            ->where('status', 'Dipinjam')
+            ->count();
+        $sisaKuota = max(0, (int) $pengaturan->maksimal_buku_pinjam - $sedangDipinjam);
+
+        return view('admin.kiosk.katalog', compact('bukus', 'pengaturan', 'sedangDipinjam', 'sisaKuota'));
     }
 
     // 4. Proses Peminjaman (Checkout)
@@ -63,29 +74,66 @@ class KioskController extends Controller
         }
 
         $request->validate([
-            'buku_ids' => 'required|array|min:1',
-            'buku_ids.*' => 'exists:buku,id'
+            'buku_ids'   => 'required|array|min:1',
+            'buku_ids.*' => 'required|exists:buku,id',
+        ], [
+            'buku_ids.required' => 'Pilih minimal 1 buku terlebih dahulu.',
         ]);
 
         $anggota_id = Session::get('kiosk_anggota_id');
         $nama_siswa = Session::get('kiosk_anggota_nama');
-        $pengaturan = Pengaturan::first() ?? new Pengaturan(['maksimal_hari_pinjam' => 7]);
+        $pengaturan = Pengaturan::first() ?? new Pengaturan([
+            'maksimal_buku_pinjam' => 3,
+            'maksimal_hari_pinjam' => 7,
+        ]);
+
+        // Pastikan tidak ada ID buku ganda dalam satu pengajuan
+        $bukuIds = array_values(array_unique($request->buku_ids));
+
+        // 1. CEK BATAS MAKSIMAL BUKU DARI PENGATURAN
+        $maksBuku = (int) $pengaturan->maksimal_buku_pinjam;
+        $sedangDipinjam = Peminjaman::where('anggota_id', $anggota_id)
+            ->where('status', 'Dipinjam')
+            ->count();
+        $akanDipinjam = count($bukuIds);
+
+        if (($sedangDipinjam + $akanDipinjam) > $maksBuku) {
+            $sisaKuota = $maksBuku - $sedangDipinjam;
+
+            if ($sedangDipinjam == 0) {
+                $pesanError = "Peminjaman ditolak. Anda memilih {$akanDipinjam} buku, padahal batas maksimal hanya {$maksBuku} buku per siswa.";
+            } elseif ($sisaKuota <= 0) {
+                $pesanError = "Peminjaman ditolak. Anda sudah mencapai batas maksimal pinjaman ({$maksBuku} buku) yang belum dikembalikan.";
+            } else {
+                $pesanError = "Peminjaman ditolak. Anda masih meminjam {$sedangDipinjam} buku. Sisa kuota Anda saat ini hanya {$sisaKuota} buku lagi.";
+            }
+
+            return back()->with('error', $pesanError);
+        }
+
+        // 2. TETAPKAN TANGGAL PINJAM & BATAS KEMBALI OTOMATIS DARI PENGATURAN
+        $tglPinjam  = Carbon::today()->toDateString();
+        $tglKembali = Carbon::today()->addDays((int) $pengaturan->maksimal_hari_pinjam)->toDateString();
 
         try {
-            DB::transaction(function () use ($request, $anggota_id, $pengaturan) {
-                foreach ($request->buku_ids as $buku_id) {
-                    $buku = Buku::lockForUpdate()->find($buku_id);
-                    if ($buku->stok > 0) {
-                        Peminjaman::create([
-                            'anggota_id' => $anggota_id,
-                            'buku_id' => $buku_id,
-                            'tanggal_pinjam' => Carbon::now(),
-                            'tanggal_jatuh_tempo' => Carbon::now()->addDays($pengaturan->maksimal_hari_pinjam),
-                            // Status kita buat 'Dipinjam', namun admin perlu mengecek fisiknya
-                            'status' => 'Dipinjam'
-                        ]);
-                        $buku->decrement('stok');
+            DB::transaction(function () use ($bukuIds, $anggota_id, $tglPinjam, $tglKembali) {
+                foreach ($bukuIds as $buku_id) {
+                    $buku = Buku::lockForUpdate()->findOrFail($buku_id);
+
+                    if ($buku->stok <= 0) {
+                        throw new \Exception("Maaf, stok buku '{$buku->judul}' baru saja habis.");
                     }
+
+                    Peminjaman::create([
+                        'anggota_id'          => $anggota_id,
+                        'buku_id'             => $buku_id,
+                        'tanggal_pinjam'      => $tglPinjam,
+                        'tanggal_jatuh_tempo' => $tglKembali,
+                        // Status dibuat 'Dipinjam', namun admin perlu mengecek fisiknya
+                        'status'              => 'Dipinjam',
+                    ]);
+
+                    $buku->decrement('stok');
                 }
             });
 
@@ -95,7 +143,7 @@ class KioskController extends Controller
             return redirect()->route('kiosk.index')->with('success', "Peminjaman atas nama {$nama_siswa} berhasil diajukan! Silakan bawa buku fisik Anda ke meja Admin untuk divalidasi.");
 
         } catch (\Exception $e) {
-            return back()->with('error', 'Terjadi kesalahan sistem saat memproses peminjaman.');
+            return back()->with('error', $e->getMessage());
         }
     }
 }

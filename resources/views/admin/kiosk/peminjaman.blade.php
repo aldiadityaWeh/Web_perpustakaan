@@ -94,14 +94,10 @@
                 </button>
             </form>
         </div>
-
-        <!-- Footer Info -->
-        <div class="bg-gray-50 dark:bg-slate-800/50 px-6 py-4 text-center border-t border-gray-100 dark:border-slate-700 transition-colors shrink-0">
-            <a href="{{ route('peminjaman.index') }}" class="text-[11px] sm:text-xs font-bold text-gray-400 dark:text-slate-500 hover:text-purple-600 dark:hover:text-purple-400 transition-colors uppercase tracking-wider flex items-center justify-center gap-1.5 inline-flex">
-                <i class="ph ph-arrow-left text-sm"></i> Kembali ke Dasbor Admin
-            </a>
+        <div class="bg-gray-50 dark:bg-slate-800/50 px-6 py-3.5 text-center border-t border-gray-100 dark:border-slate-700 transition-colors shrink-0">
+            <p class="text-[11px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider">
+                Layanan Peminjaman Mandiri Perpustakaan</p>
         </div>
     </div>
-
 </body>
 </html>
