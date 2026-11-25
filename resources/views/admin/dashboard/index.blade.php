@@ -8,7 +8,7 @@
         <!-- Header -->
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-bold text-gray-800 dark:text-slate-100 transition-colors">Selamat Datang, {{ Auth::user()->name ?? 'Administrator' }} 👋</h1>
+                <h1 class="text-2xl font-bold text-gray-800 dark:text-slate-100 transition-colors">Selamat Datang, {{ Auth::user()->name ?? 'Administrator' }}</h1>
                 <p class="text-sm text-gray-500 dark:text-slate-400 mt-1 transition-colors">Ringkasan aktivitas perpustakaan Anda hari ini.</p>
             </div>
             <div class="bg-white dark:bg-slate-800 px-4 py-2.5 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700 text-sm font-semibold text-gray-700 dark:text-slate-300 flex items-center gap-2 transition-all">

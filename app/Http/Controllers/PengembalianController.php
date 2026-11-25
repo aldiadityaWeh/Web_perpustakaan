@@ -19,7 +19,8 @@ class PengembalianController extends Controller
                          ->orWhere('nis', 'like', '%' . $search . '%');
                 })->orWhereHas('buku', function ($subQ) use ($search) {
                     $subQ->where('judul', 'like', '%' . $search . '%')
-                         ->orWhere('isbn', 'like', '%' . $search . '%');
+                        ->orWhere('kode_buku', 'like', '%' . $search . '%')
+                        ->orWhere('isbn', 'like', '%' . $search . '%');
                 });
             });
         }

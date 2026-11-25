@@ -39,16 +39,24 @@
                 </form>
             </div>
 
-            <div class="overflow-x-auto w-full">
-                <table class="w-full text-left border-collapse min-w-[900px]">
+           <div class="w-full overflow-x-auto">
+                <table class="w-full text-left border-collapse" style="table-layout: fixed;">
+                    <colgroup>
+                        <col style="width: 6%;">
+                        <col style="width: 37%;">
+                        <col style="width: 14%;">
+                        <col style="width: 13%;">
+                        <col style="width: 18%;">
+                        <col style="width: 12%;">
+                    </colgroup>
                     <thead class="bg-purple-50/50 dark:bg-slate-900/50 sticky top-0 z-10 border-b border-gray-200 dark:border-slate-700 transition-colors">
                         <tr class="text-gray-500 dark:text-slate-400 text-[11px] font-bold uppercase tracking-wider">
-                            <th class="py-4 px-6 text-center w-16">No</th>
-                            <th class="py-4 px-6">Buku & Peminjam</th>
-                            <th class="py-4 px-6 text-center">Tgl Dikembalikan</th>
-                            <th class="py-4 px-6 text-center">Denda (Rp)</th>
-                            <th class="py-4 px-6">Kondisi / Catatan</th>
-                            <th class="py-4 px-6 text-center">Aksi</th>
+                            <th class="py-4 px-2 text-center">No</th>
+                            <th class="py-4 px-3">Buku & Peminjam</th>
+                            <th class="py-4 px-2 text-center">Tgl Kembali</th>
+                            <th class="py-4 px-2 text-center">Denda</th>
+                            <th class="py-4 px-3">Kondisi / Catatan</th>
+                            <th class="py-4 px-2 text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="bg-white dark:bg-slate-800 divide-y divide-gray-50 dark:divide-slate-700/50 transition-colors">
@@ -60,62 +68,86 @@
                         <tr class="hover:bg-gray-50/50 dark:hover:bg-slate-700/30 transition-colors text-sm group">
 
                             <!-- Kolom Nomor Urut -->
-                            <td class="py-4 px-6 text-center font-medium text-gray-500 dark:text-slate-400">
+                            <td class="py-4 px-2 text-center font-medium text-gray-500 dark:text-slate-400">
                                 {{ $loop->iteration + ($pengembalians->currentPage() - 1) * $pengembalians->perPage() }}
                             </td>
 
                             <!-- Kolom Buku & Peminjam -->
-                            <td class="py-4 px-6">
-                                <span class="font-bold text-gray-800 dark:text-slate-200 block line-clamp-1" title="{{ $kembali->buku->judul ?? 'Buku Dihapus' }}">{{ $kembali->buku->judul ?? 'Buku Dihapus' }}</span>
-                                <span class="text-xs text-gray-500 dark:text-slate-400 mt-1 block">Peminjam: <span class="font-bold text-gray-700 dark:text-slate-300">{{ $kembali->anggota->nama_lengkap ?? 'Anggota Dihapus' }}</span></span>
+                            <td class="py-4 px-3">
+                                <div class="flex items-center gap-3" style="min-width: 0;">
+                                    @if($kembali->buku && $kembali->buku->gambar_sampul)
+                                        <img src="{{ asset('storage/' . $kembali->buku->gambar_sampul) }}"
+                                             alt="Sampul {{ $kembali->buku->judul }}"
+                                             onerror="this.onerror=null;this.src='https://placehold.co/40x56/f3f4f6/a1a1aa?text=X'"
+                                             class="w-10 h-14 object-cover rounded-lg shadow-sm border border-gray-200 dark:border-slate-600 shrink-0">
+                                    @else
+                                        <div class="w-10 h-14 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-blue-500 dark:text-blue-400 flex items-center justify-center font-bold border border-blue-100 dark:border-blue-500/20 shrink-0">
+                                            <i class="ph ph-image text-xl"></i>
+                                        </div>
+                                    @endif
+
+                                    <div class="flex-1" style="min-width: 0;">
+                                        <span class="font-bold text-gray-800 dark:text-slate-200 block truncate" title="{{ $kembali->buku->judul ?? 'Buku Dihapus' }}">
+                                            {{ $kembali->buku->judul ?? 'Buku Dihapus' }}
+                                        </span>
+                                        <span class="text-xs text-purple-600 dark:text-purple-400 font-mono font-semibold mt-0.5 block truncate">
+                                            {{ $kembali->buku->kode_buku ?? '-' }}
+                                        </span>
+                                        <span class="text-xs text-gray-500 dark:text-slate-400 mt-0.5 block truncate" title="{{ $kembali->anggota->nama_lengkap ?? 'Anggota Dihapus' }}">
+                                            Peminjam: <span class="font-bold text-gray-700 dark:text-slate-300">{{ $kembali->anggota->nama_lengkap ?? 'Anggota Dihapus' }}</span>
+                                        </span>
+                                    </div>
+                                </div>
                             </td>
 
                             <!-- Kolom Tanggal Dikembalikan -->
-                            <td class="py-4 px-6 text-center text-gray-600 dark:text-slate-300 font-medium">
-                                {{ \Carbon\Carbon::parse($tglKembali)->format('d M Y') }}
+                            <td class="py-4 px-2 text-center text-xs text-gray-600 dark:text-slate-300 font-medium">
+                                <span class="block" style="white-space: nowrap;">{{ \Carbon\Carbon::parse($tglKembali)->format('d M Y') }}</span>
                                 <span class="block text-[10px] text-gray-400 dark:text-slate-500 mt-0.5">{{ \Carbon\Carbon::parse($kembali->updated_at)->format('H:i') }} WIB</span>
                             </td>
 
                             <!-- Kolom Denda -->
-                            <td class="py-4 px-6 text-center">
+                            <td class="py-4 px-2 text-center">
                                 @if($kembali->denda > 0)
                                     <div class="flex flex-col items-center gap-1">
-                                        <span class="inline-flex items-center px-2.5 py-1 bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-500/20 text-[11px] font-bold rounded-lg tracking-wider transition-colors">
+                                        <span class="text-[11px] font-medium text-gray-400 dark:text-slate-500" style="white-space: nowrap;">
                                             Rp {{ number_format($kembali->denda, 0, ',', '.') }}
                                         </span>
                                         @if($kembali->status_denda == 'Lunas')
-                                            <span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Lunas</span>
+                                            <span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase">Lunas</span>
                                         @else
-                                            <span class="text-[10px] font-bold text-red-600 dark:text-red-400 uppercase tracking-wider animate-pulse">Belum Lunas</span>
+                                            <span class="text-[10px] font-bold text-red-600 dark:text-red-400 uppercase animate-pulse">Belum Lunas</span>
                                         @endif
                                     </div>
                                 @else
-                                    <span class="text-[11px] font-medium text-gray-400 dark:text-slate-500">Gratis / Rp 0</span>
+                                    <span class="text-[11px] font-medium text-gray-400 dark:text-slate-500" style="white-space: nowrap;">Rp 0</span>
                                 @endif
                             </td>
 
                             <!-- Kolom Catatan -->
-                            <td class="py-4 px-6">
-                                <div class="max-w-[220px] truncate text-xs text-gray-600 dark:text-slate-300 transition-colors" title="{{ $catatan !== '' ? $catatan : 'Kondisi Aman' }}">
+                            <td class="py-4 px-3">
+                                <div class="truncate text-xs transition-colors" title="{{ $catatan !== '' ? $catatan : 'Kondisi Aman' }}">
                                     @if(str_contains($catatan, 'Kondisi: Rusak') || str_contains($catatan, 'Hilang'))
-                                        <span class="text-red-600 dark:text-red-400 font-bold flex items-center gap-1.5">
+                                        <span class="text-red-600 dark:text-red-400 font-bold flex items-center gap-1" style="min-width: 0;">
                                             <i class="ph ph-warning shrink-0"></i> <span class="truncate">{{ $catatan }}</span>
                                         </span>
                                     @elseif(str_contains($catatan, 'Kondisi: SUDAH DIGANTI'))
-                                        <span class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1.5">
+                                        <span class="text-blue-600 dark:text-blue-400 font-bold flex items-center gap-1" style="min-width: 0;">
                                             <i class="ph ph-check-circle shrink-0"></i> <span class="truncate">{{ $catatan }}</span>
                                         </span>
                                     @else
-                                        {{ $catatan !== '' ? $catatan : 'Kondisi Aman' }}
+                                        <span class="text-emerald-600 dark:text-emerald-400 font-semibold">
+                                            {{ $catatan !== '' ? $catatan : 'Kondisi Aman' }}
+                                        </span>
                                     @endif
                                 </div>
                             </td>
 
                             <!-- Kolom Aksi -->
-                            <td class="py-4 px-6 text-center">
+                            <td class="py-4 px-2 text-center">
                                 <div class="inline-flex items-center justify-center p-1 bg-white dark:bg-slate-900/50 border border-gray-200 dark:border-slate-700 rounded-xl shadow-sm gap-1 transition-colors">
-                                    <a href="{{ route('peminjaman.show', $kembali->id) }}" class="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors flex items-center gap-1.5 px-2" title="Lihat Detail Transaksi">
-                                        <i class="ph ph-eye text-lg"></i> <span class="text-xs font-bold">Detail</span>
+                                    <a href="{{ route('peminjaman.show', $kembali->id) }}" class="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors flex items-center" title="Lihat Detail Transaksi">
+                                        <i class="ph ph-eye text-lg"></i>
                                     </a>
 
                                     <!-- TOMBOL HAPUS RIWAYAT (KHUSUS ADMIN) -->
@@ -162,9 +194,7 @@
                 {{ $pengembalians->links() }}
             </div>
         </div>
-
     </div>
-
     <!-- LIBRARY SWEETALERT2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
@@ -172,32 +202,5 @@
     <script src="{{ asset('js/search-pengembalian.js') }}"></script>
 
     <!-- Konfirmasi SweetAlert untuk Hapus Riwayat Pengembalian -->
-    <script>
-        function konfirmasiHapusPengembalian(form) {
-            const isDark = document.documentElement.classList.contains('dark');
-
-            Swal.fire({
-                title: 'Hapus Riwayat Pengembalian?',
-                text: "Data riwayat transaksi ini akan dihapus permanen dari sistem.",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#ef4444',
-                cancelButtonColor: isDark ? '#334155' : '#6b7280',
-                confirmButtonText: 'Ya, Hapus!',
-                cancelButtonText: 'Batal',
-                reverseButtons: true,
-                background: isDark ? '#1e293b' : '#ffffff',
-                color: isDark ? '#f8fafc' : '#1e293b',
-                customClass: {
-                    popup: 'rounded-2xl shadow-xl border ' + (isDark ? 'border-slate-700' : 'border-transparent'),
-                    confirmButton: 'px-5 py-2.5 rounded-lg text-sm font-bold shadow-sm',
-                    cancelButton: 'px-5 py-2.5 rounded-lg text-sm font-bold shadow-sm'
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    form.submit();
-                }
-            });
-        }
-    </script>
+    <script src="{{ asset('js/konfirmasi-pengembalian.js') }}"></script>
 </x-admin-layout>

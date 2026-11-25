@@ -112,8 +112,27 @@
                             </td>
 
                             <td class="py-4 px-6">
-                                <span class="font-bold text-gray-800 dark:text-slate-200 block line-clamp-1" title="{{ $pinjam->buku->judul ?? 'Buku Dihapus' }}">{{ $pinjam->buku->judul ?? 'Buku Dihapus' }}</span>
-                                <span class="text-xs text-gray-400 dark:text-slate-500 font-mono mt-0.5 block">ISBN: {{ $pinjam->buku->isbn ?? '-' }}</span>
+                                <div class="flex items-center gap-3">
+                                    @if($pinjam->buku && $pinjam->buku->gambar_sampul)
+                                        <img src="{{ asset('storage/' . $pinjam->buku->gambar_sampul) }}"
+                                            alt="Sampul {{ $pinjam->buku->judul }}"
+                                            onerror="this.onerror=null;this.src='https://placehold.co/40x56/f3f4f6/a1a1aa?text=X'"
+                                            class="w-10 h-14 object-cover rounded-lg shadow-sm border border-gray-200 dark:border-slate-600 shrink-0">
+                                    @else
+                                        <div class="w-10 h-14 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-blue-500 dark:text-blue-400 flex items-center justify-center font-bold border border-blue-100 dark:border-blue-500/20 shrink-0">
+                                            <i class="ph ph-image text-xl"></i>
+                                        </div>
+                                    @endif
+
+                                    <div class="min-w-0">
+                                        <span class="font-bold text-gray-800 dark:text-slate-200 block line-clamp-1" title="{{ $pinjam->buku->judul ?? 'Buku Dihapus' }}">
+                                            {{ $pinjam->buku->judul ?? 'Buku Dihapus' }}
+                                        </span>
+                                        <span class="text-[11px] text-gray-400 dark:text-slate-500 font-mono block">
+                                            ISBN: {{ $pinjam->buku->isbn ?? '-' }}
+                                        </span>
+                                    </div>
+                                </div>
                             </td>
 
                             <td class="py-4 px-6 text-center text-gray-600 dark:text-slate-300 font-medium">

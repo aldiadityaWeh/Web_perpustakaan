@@ -24,7 +24,9 @@ class PeminjamanController extends Controller
                     $subQ->where('nama_lengkap', 'like', '%' . $search . '%')
                          ->orWhere('nis', 'like', '%' . $search . '%');
                 })->orWhereHas('buku', function ($subQ) use ($search) {
-                    $subQ->where('judul', 'like', '%' . $search . '%');
+                    $subQ->where('judul', 'like', '%' . $search . '%')
+                        ->orWhere('kode_buku', 'like', '%' . $search . '%')
+                        ->orWhere('isbn', 'like', '%' . $search . '%');
                 })->orWhere('status', 'like', '%' . $search . '%');
             });
         }
@@ -61,14 +63,11 @@ class PeminjamanController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'anggota_id'      => 'required|exists:anggota,id',
-            'buku_id'         => 'required|array|min:1',
-            'buku_id.*'       => 'required|exists:buku,id',
-            'tanggal_pinjam'  => 'required|date',
-            'tanggal_kembali' => 'required|date|after_or_equal:tanggal_pinjam',
+            'anggota_id' => 'required|exists:anggota,id',
+            'buku_id'    => 'required|array|min:1',
+            'buku_id.*'  => 'required|exists:buku,id',
         ], [
-            'buku_id.required'               => 'Pilih minimal 1 buku untuk dipinjam.',
-            'tanggal_kembali.after_or_equal' => 'Tanggal kembali tidak boleh mundur dari tanggal pinjam.'
+            'buku_id.required' => 'Pilih minimal 1 buku untuk dipinjam.',
         ]);
 
         // Panggil data Pengaturan (Batas Hari & Batas Buku)
@@ -77,16 +76,9 @@ class PeminjamanController extends Controller
             'maksimal_hari_pinjam' => 7
         ]);
 
-        // 1. FITUR DINAMIS: CEK BATAS MAKSIMAL HARI PINJAM
-        $tglPinjam = Carbon::parse($request->tanggal_pinjam)->startOfDay();
-        $tglKembali = Carbon::parse($request->tanggal_kembali)->startOfDay();
-        $durasiPinjam = $tglPinjam->diffInDays($tglKembali);
-
-        if ($durasiPinjam > $pengaturan->maksimal_hari_pinjam) {
-            return back()->withErrors([
-                'tanggal_kembali' => "Batas maksimal peminjaman adalah {$pengaturan->maksimal_hari_pinjam} hari. Anda menginput durasi $durasiPinjam hari."
-            ])->withInput();
-        }
+        // 1. FITUR DINAMIS: TANGGAL PINJAM & BATAS KEMBALI OTOMATIS DARI PENGATURAN
+        $tglPinjam  = Carbon::today()->toDateString();
+        $tglKembali = Carbon::today()->addDays((int) $pengaturan->maksimal_hari_pinjam)->toDateString();
 
         // 2. FITUR DINAMIS: CEK BATAS MAKSIMAL BUKU YANG BOLEH DIPINJAM
         $sedangDipinjam = Peminjaman::where('anggota_id', $request->anggota_id)
@@ -95,8 +87,6 @@ class PeminjamanController extends Controller
         $akanDipinjam = count($request->buku_id);
 
         if (($sedangDipinjam + $akanDipinjam) > $pengaturan->maksimal_buku_pinjam) {
-
-            // PERBAIKAN SYNTAX: Operasi pengurangan dalam satu baris yang benar
             $sisaKuota = $pengaturan->maksimal_buku_pinjam - $sedangDipinjam;
 
             if ($sedangDipinjam == 0) {
@@ -112,7 +102,7 @@ class PeminjamanController extends Controller
 
         // PROSES SIMPAN KE DATABASE DENGAN TRANSACTION
         try {
-            DB::transaction(function () use ($request) {
+            DB::transaction(function () use ($request, $tglPinjam, $tglKembali) {
                 foreach ($request->buku_id as $buku_id) {
                     $buku = Buku::lockForUpdate()->findOrFail($buku_id);
 
@@ -123,8 +113,8 @@ class PeminjamanController extends Controller
                     Peminjaman::create([
                         'anggota_id'          => $request->anggota_id,
                         'buku_id'             => $buku_id,
-                        'tanggal_pinjam'      => $request->tanggal_pinjam,
-                        'tanggal_jatuh_tempo' => $request->tanggal_kembali,
+                        'tanggal_pinjam'      => $tglPinjam,
+                        'tanggal_jatuh_tempo' => $tglKembali,
                         'status'              => 'Dipinjam',
                     ]);
 
@@ -228,7 +218,9 @@ class PeminjamanController extends Controller
                     $subQ->where('nama_lengkap', 'like', '%' . $search . '%')
                          ->orWhere('nis', 'like', '%' . $search . '%');
                 })->orWhereHas('buku', function ($subQ) use ($search) {
-                    $subQ->where('judul', 'like', '%' . $search . '%');
+                    $subQ->where('judul', 'like', '%' . $search . '%')
+                        ->orWhere('kode_buku', 'like', '%' . $search . '%')
+                        ->orWhere('isbn', 'like', '%' . $search . '%');
                 });
             });
         }
