@@ -1,31 +1,52 @@
-document.addEventListener('DOMContentLoaded', function () {
-    const inputPinjam = document.getElementById('tanggal_pinjam');
-    const inputKembali = document.getElementById('tanggal_kembali');
-
-    if (!inputPinjam || !inputKembali) return;
-
-    const batasHari = parseInt(inputKembali.dataset.batasHari, 10) || 7;
-    const hasOldTanggalKembali = inputKembali.dataset.hasOld === '1';
-
-    function otomatisIsiTanggalKembali() {
-        if (!inputPinjam.value) return;
-
-        const tgl = new Date(inputPinjam.value);
-        tgl.setDate(tgl.getDate() + batasHari);
-
-        const yyyy = tgl.getFullYear();
-        const mm = String(tgl.getMonth() + 1).padStart(2, '0');
-        const dd = String(tgl.getDate()).padStart(2, '0');
-
-        inputKembali.value = `${yyyy}-${mm}-${dd}`;
-        inputKembali.min = inputPinjam.value;
-    }
-
-    if (!hasOldTanggalKembali) {
-        otomatisIsiTanggalKembali();
-    } else {
-        inputKembali.min = inputPinjam.value;
-    }
-
-    inputPinjam.addEventListener('change', otomatisIsiTanggalKembali);
+window.formPeminjaman = (init) => ({
+    ...init,
+    cariBuku: '',
+    daftarKelas: ['1A','1B','1C','2A','2B','2C','3A','3B','3C','4A','4B','4C','5A','5B','5C','6A','6B','6C'],
+    kategoriList: [
+        { id: '000', nama: '000 - Komputer, Informasi & Referensi' },
+        { id: '100', nama: '100 - Filsafat & Psikologi' },
+        { id: '200', nama: '200 - Agama' },
+        { id: '300', nama: '300 - Ilmu Sosial' },
+        { id: '400', nama: '400 - Bahasa' },
+        { id: '500', nama: '500 - Sains & Matematika' },
+        { id: '600', nama: '600 - Teknologi & Ilmu Terapan' },
+        { id: '700', nama: '700 - Seni, Hiburan & Olahraga' },
+        { id: '800', nama: '800 - Kesusastraan (Sastra)' },
+        { id: '900', nama: '900 - Sejarah & Geografi' },
+    ],
+    get anggotaDiKelas() {
+        return this.semuaAnggota.filter(a => a.kelas === this.kelasDipilih);
+    },
+    get bukuTampil() {
+        const q = this.cariBuku.trim().toLowerCase();
+        if (!this.kategoriDipilih && !q) return [];
+        return this.semuaBuku.filter(b => {
+            const okKat = !this.kategoriDipilih || this.kategoriDipilih === 'all' || b.kategori === this.kategoriDipilih;
+            const okCari = !q || [b.judul, b.kode_buku, b.pengarang, b.ddc].some(v => v.toLowerCase().includes(q));
+            return okKat && okCari;
+        });
+    },
+    get daftarBukuDipilih() {
+        return this.bukuDipilihIds
+            .map(id => this.semuaBuku.find(b => b.id === String(id)))
+            .filter(Boolean);
+    },
+    get labelKategoriAktif() {
+        if (this.kategoriDipilih === 'all') return 'Semua Kategori DDC';
+        return this.kategoriList.find(k => k.id === this.kategoriDipilih)?.nama ?? 'Belum Memilih DDC';
+    },
+    isTerpilih(id) {
+        return this.bukuDipilihIds.includes(String(id));
+    },
+    toggleBuku(id) {
+        const s = String(id);
+        if (this.isTerpilih(s)) {
+            this.bukuDipilihIds = this.bukuDipilihIds.filter(i => i !== s);
+        } else if (this.bukuDipilihIds.length < this.maksBuku) {
+            this.bukuDipilihIds.push(s);
+        }
+    },
+    hapusBuku(id) {
+        this.bukuDipilihIds = this.bukuDipilihIds.filter(i => i !== String(id));
+    },
 });

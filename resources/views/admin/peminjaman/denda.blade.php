@@ -157,7 +157,7 @@
                                                             <form action="{{ route('denda.lunas', $pinjam->id) }}" method="POST" class="flex-1 m-0 p-0" @submit="submitting = true">
                                                                 @csrf
                                                                 <button type="submit" :disabled="submitting" class="w-full px-4 py-2.5 text-sm font-bold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 shadow-md transition-colors cursor-pointer disabled:opacity-50">
-                                                                    <span x-text="submitting ? 'Memproses...' : 'Sudah Lunas'">Sudah Lunas</span>
+                                                                    <span x-text="submitting ? 'Memproses...' : 'Diterima'">Diterima</span>
                                                                 </button>
                                                             </form>
                                                         </div>

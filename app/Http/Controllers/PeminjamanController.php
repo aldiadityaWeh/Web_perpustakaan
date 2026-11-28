@@ -52,12 +52,44 @@ class PeminjamanController extends Controller
     public function create()
     {
         $anggotas = Anggota::where('status', 'Aktif')->orderBy('nama_lengkap', 'asc')->get();
-        $bukus = Buku::where('stok', '>', 0)->orderBy('judul', 'asc')->get();
+        $bukus = Buku::where('stok', '>', 0)->orderBy('judul', 'asc')->get();$pengaturan = Pengaturan::first() ?? new Pengaturan([
+            'maksimal_hari_pinjam' => 7,
+            'maksimal_buku_pinjam' => 3,
+        ]);
 
-        // Bawa data pengaturan agar bisa dibaca di halaman Create
-        $pengaturan = Pengaturan::first() ?? new Pengaturan(['maksimal_hari_pinjam' => 7]);
+        $dataAnggota = $anggotas->map(fn($a) => [
+            'id' => (string) $a->id,
+            'nama' => $a->nama_lengkap,
+            'kelas' => $a->kelas,
+        ])->values();
 
-        return view('admin.peminjaman.create', compact('anggotas', 'bukus', 'pengaturan'));
+        $dataBuku = $bukus->map(fn($b) => [
+            'id' => (string) $b->id,
+            'judul' => $b->judul,
+            'kode_buku' => $b->kode_buku ?? '-',
+            'pengarang' => $b->pengarang ?? '-',
+            'stok' => (int) $b->stok,
+            'kategori' => (string) $b->kategori,
+            'ddc' => $b->ddc ?: (string) $b->kategori,
+            'rak' => $b->rak ?? '-',
+            'sampul' => $b->gambar_sampul ? asset('storage/' . $b->gambar_sampul) : null,
+        ])->values();
+
+        $oldBukuIds = collect(old('buku_id', []))->map(fn($id) => (string)$id)->values();
+        $maksBuku = (int) ($pengaturan->maksimal_buku_pinjam ?? 3);
+        $maksHari = (int) ($pengaturan->maksimal_hari_pinjam ?? 7);
+        $tglPinjam = \Carbon\Carbon::today()->translatedFormat('d M Y');
+        $tglKembali = \Carbon\Carbon::today()->addDays($maksHari)->translatedFormat('d M Y');
+
+        return view('admin.peminjaman.create', compact(
+            'dataAnggota',
+            'dataBuku',
+            'oldBukuIds',
+            'maksBuku',
+            'maksHari',
+            'tglPinjam',
+            'tglKembali'
+        ));
     }
 
     public function store(Request $request)

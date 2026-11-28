@@ -1,210 +1,213 @@
 <x-admin-layout>
-    <x-slot:title>
-        Analisis Perpustakaan - Sistem Perpustakaan
-    </x-slot:title>
+    <x-slot:title>Analisis Perpustakaan - Sistem Perpustakaan</x-slot:title>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-    <div class="flex flex-col flex-1 w-full">
-        <!-- HEADER & FILTER -->
-        <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    @php
+        $periodeTeks = \Carbon\Carbon::parse($startDate)->translatedFormat('d M') . ' - ' . \Carbon\Carbon::parse($endDate)->translatedFormat('d M Y');
+
+        // Data 4 kartu ringkasan agar HTML lebih rapi & mudah dibaca
+        $ringkasan = [
+            [
+                'judul' => 'Total Transaksi',
+                'nilai' => $totalTransaksi,
+                'satuan' => '',
+                'ket' => $periodeTeks,
+                'ikon' => 'ph-arrows-left-right',
+                'warnaIkon' => 'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400',
+                'warnaKet' => 'text-blue-500 dark:text-blue-400',
+            ],
+            [
+                'judul' => 'Rata-rata / Hari',
+                'nilai' => $rataPinjam,
+                'satuan' => 'Buku',
+                'ket' => 'Sesuai rentang tanggal',
+                'ikon' => 'ph-chart-bar',
+                'warnaIkon' => 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+                'warnaKet' => 'text-emerald-500 dark:text-emerald-400',
+            ],
+            [
+                'judul' => 'Buku Terlambat',
+                'nilai' => $bukuTerlambat,
+                'satuan' => '',
+                'ket' => $bukuTerlambat > 0 ? 'Perlu ditindaklanjuti!' : 'Tidak ada tunggakan',
+                'ikon' => 'ph-bell-ringing',
+                'warnaIkon' => 'bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400',
+                'warnaKet' => $bukuTerlambat > 0 ? 'text-red-500 dark:text-red-400' : 'text-gray-400 dark:text-slate-500',
+            ],
+            [
+                'judul' => 'Anggota Aktif',
+                'nilai' => $persenAnggota . '%',
+                'satuan' => '',
+                'ket' => 'Siswa pernah meminjam',
+                'ikon' => 'ph-users',
+                'warnaIkon' => 'bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400',
+                'warnaKet' => 'text-gray-400 dark:text-slate-500',
+            ],
+        ];
+
+        // Mapping warna badge status transaksi
+        $warnaStatus = [
+            'dipinjam'     => 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400',
+            'dikembalikan' => 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400',
+            'terlambat'    => 'bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400',
+        ];
+
+        // Mapping warna peringkat piala (Top 1 - 3)
+        $warnaPiala = [
+            0 => 'bg-gradient-to-br from-amber-200 to-amber-400 dark:from-amber-500 dark:to-amber-600 text-amber-900 dark:text-white',
+            1 => 'bg-gradient-to-br from-gray-200 to-gray-300 dark:from-slate-600 dark:to-slate-500 text-gray-700 dark:text-slate-100',
+            2 => 'bg-gradient-to-br from-orange-200 to-orange-300 dark:from-orange-700 dark:to-orange-600 text-orange-900 dark:text-orange-50',
+        ];
+    @endphp
+
+    <div class="w-full space-y-3">
+        <!-- BARIS 1: HEADER & FILTER TANGGAL -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
             <div>
-                <h1 class="text-2xl font-bold text-gray-800 dark:text-slate-100 transition-colors">Analisis Perpustakaan</h1>
-                <p class="text-sm text-gray-500 dark:text-slate-400 mt-1 transition-colors">Pantau statistik, tren peminjaman, dan performa perpustakaan secara Real-Time</p>
+                <h1 class="text-xl font-bold text-gray-800 dark:text-slate-100">Analisis Perpustakaan</h1>
+                <p class="text-xs text-gray-500 dark:text-slate-400">Statistik, tren peminjaman, dan performa perpustakaan secara real-time</p>
             </div>
 
-            <!-- FORM FILTER TANGGAL -->
-            <form action="{{ route('analisis.index') }}" method="GET" class="bg-white dark:bg-slate-800 p-2 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700 flex flex-wrap items-center gap-2 w-fit transition-colors">
-                <div class="flex items-center gap-2 px-2">
+            <form action="{{ route('analisis.index') }}" method="GET"
+                class="bg-white dark:bg-slate-800 px-2.5 py-1.5 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700 flex flex-wrap items-center gap-2 w-fit">
+                <div class="flex items-center gap-1.5 px-1">
                     <i class="ph ph-calendar-blank text-gray-400 dark:text-slate-500"></i>
-                    <input type="date" name="start_date" value="{{ $startDate }}" class="text-sm text-gray-700 dark:text-slate-200 bg-transparent outline-none cursor-pointer [color-scheme:light] dark:[color-scheme:dark]" required>
+                    <input type="date" name="start_date" value="{{ $startDate }}" class="text-xs font-medium text-gray-700 dark:text-slate-200 bg-transparent outline-none cursor-pointer [color-scheme:light] dark:[color-scheme:dark]" required>
                 </div>
                 <span class="text-gray-300 dark:text-slate-600 font-bold">-</span>
-                <div class="flex items-center gap-2 px-2">
-                    <input type="date" name="end_date" value="{{ $endDate }}" class="text-sm text-gray-700 dark:text-slate-200 bg-transparent outline-none cursor-pointer [color-scheme:light] dark:[color-scheme:dark]" required>
+                <div class="flex items-center px-1">
+                    <input type="date" name="end_date" value="{{ $endDate }}" class="text-xs font-medium text-gray-700 dark:text-slate-200 bg-transparent outline-none cursor-pointer [color-scheme:light] dark:[color-scheme:dark]" required>
                 </div>
-                <button type="submit" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer">
+                <button type="submit" class="bg-purple-600 hover:bg-purple-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm cursor-pointer">
                     <i class="ph ph-funnel"></i> Filter
                 </button>
             </form>
         </div>
 
-        <!-- SUMMARY CARDS (4 Kotak Atas) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-
-            <!-- Card 1: Total Transaksi -->
-            <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-700 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 hover:border-blue-200 dark:hover:border-blue-500/50 group">
-                <div class="flex justify-between items-start mb-4">
-                    <p class="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider">TOTAL TRANSAKSI</p>
-                    <div class="h-8 w-8 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center text-lg transition-transform duration-300 group-hover:scale-110 group-hover:bg-blue-100 dark:group-hover:bg-blue-500/20">
-                        <i class="ph ph-arrows-left-right"></i>
+        <!-- BARIS 2: 4 KARTU RINGKASAN -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            @foreach($ringkasan as $item)
+                <div class="bg-white dark:bg-slate-800 rounded-2xl px-4 py-3 shadow-sm border border-gray-100 dark:border-slate-700 hover:shadow-md transition">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <p class="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider truncate">{{ $item['judul'] }}</p>
+                        <div class="h-7 w-7 rounded-lg {{ $item['warnaIkon'] }} flex items-center justify-center text-base shrink-0">
+                            <i class="ph {{ $item['ikon'] }}"></i>
+                        </div>
                     </div>
+                    <h3 class="text-2xl font-black text-gray-800 dark:text-slate-100 leading-tight">
+                        {{ $item['nilai'] }}
+                        @if($item['satuan'])
+                            <span class="text-xs font-normal text-gray-400 dark:text-slate-500">{{ $item['satuan'] }}</span>
+                        @endif
+                    </h3>
+                    <p class="text-[11px] {{ $item['warnaKet'] }} mt-0.5 font-medium truncate">{{ $item['ket'] }}</p>
                 </div>
-                <h3 class="text-3xl font-black text-gray-800 dark:text-slate-100 transition-colors">{{ $totalTransaksi }}</h3>
-                <p class="text-[10px] text-blue-500 dark:text-blue-400 flex items-center gap-1 mt-2 font-medium line-clamp-1 transition-colors">
-                    Dari {{ \Carbon\Carbon::parse($startDate)->translatedFormat('d M Y') }} s/d {{ \Carbon\Carbon::parse($endDate)->translatedFormat('d M Y') }}
-                </p>
-            </div>
-
-            <!-- Card 2: Rata-rata Pinjam -->
-            <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-700 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 hover:border-emerald-200 dark:hover:border-emerald-500/50 group">
-                <div class="flex justify-between items-start mb-4">
-                    <p class="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider">RATA-RATA PINJAM / HARI</p>
-                    <div class="h-8 w-8 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg transition-transform duration-300 group-hover:scale-110 group-hover:bg-emerald-100 dark:group-hover:bg-emerald-500/20">
-                        <i class="ph ph-chart-bar"></i>
-                    </div>
-                </div>
-                <h3 class="text-3xl font-black text-gray-800 dark:text-slate-100 transition-colors">{{ $rataPinjam }} <span class="text-sm font-normal text-gray-400 dark:text-slate-500">Buku</span></h3>
-                <p class="text-[10px] text-emerald-500 dark:text-emerald-400 flex items-center gap-1 mt-2 font-medium transition-colors">Sesuai rentang tanggal terpilih</p>
-            </div>
-
-            <!-- Card 3: Buku Terlambat -->
-            <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-700 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 hover:border-red-200 dark:hover:border-red-500/50 group">
-                <div class="flex justify-between items-start mb-4">
-                    <p class="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider">BUKU TERLAMBAT (SAAT INI)</p>
-                    <div class="h-8 w-8 rounded-lg bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center text-lg transition-transform duration-300 group-hover:scale-110 group-hover:bg-red-100 dark:group-hover:bg-red-500/20">
-                        <i class="ph ph-bell-ringing"></i>
-                    </div>
-                </div>
-                <h3 class="text-3xl font-black text-gray-800 dark:text-slate-100 transition-colors">{{ $bukuTerlambat }}</h3>
-                <p class="text-xs {{ $bukuTerlambat > 0 ? 'text-red-500 dark:text-red-400' : 'text-gray-400 dark:text-slate-500' }} flex items-center gap-1 mt-2 font-medium transition-colors">
-                    {{ $bukuTerlambat > 0 ? 'Perlu ditindaklanjuti segera!' : 'Tidak ada tunggakan' }}
-                </p>
-            </div>
-
-            <!-- Card 4: Anggota Aktif -->
-            <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-700 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 hover:border-purple-200 dark:hover:border-purple-500/50 group">
-                <div class="flex justify-between items-start mb-4">
-                    <p class="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider">ANGGOTA AKTIF</p>
-                    <div class="h-8 w-8 rounded-lg bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center text-lg transition-transform duration-300 group-hover:scale-110 group-hover:bg-purple-100 dark:group-hover:bg-purple-500/20">
-                        <i class="ph ph-users"></i>
-                    </div>
-                </div>
-                <h3 class="text-3xl font-black text-gray-800 dark:text-slate-100 transition-colors">{{ $persenAnggota }}%</h3>
-                <p class="text-xs text-gray-400 dark:text-slate-500 flex items-center gap-1 mt-2 font-medium transition-colors">Siswa yg pernah meminjam</p>
-            </div>
+            @endforeach
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-
-            <!-- Line Chart (Tren Peminjaman) -->
-            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-slate-700 lg:col-span-2 flex flex-col transition-colors">
-                <div class="flex justify-between items-center mb-6">
-                    <div>
-                        <h3 class="font-bold text-gray-800 dark:text-slate-100 text-base transition-colors">Grafik Peminjaman</h3>
-                        <p class="text-xs text-gray-500 dark:text-slate-400 mt-1 transition-colors">
-                            Aktivitas peminjaman dari {{ \Carbon\Carbon::parse($startDate)->translatedFormat('d M') }} hingga {{ \Carbon\Carbon::parse($endDate)->translatedFormat('d M Y') }}
-                        </p>
-                    </div>
+        <!-- BARIS 3: GRAFIK PEMINJAMAN & KATEGORI -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <!-- Line Chart -->
+            <div class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-slate-700 flex flex-col">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="font-bold text-gray-800 dark:text-slate-100 text-sm">Grafik Peminjaman</h3>
+                    <span class="text-[11px] text-gray-400 dark:text-slate-500">{{ $periodeTeks }}</span>
                 </div>
-                <div class="flex-1 w-full relative min-h-[250px]">
-                    <!-- Chart.js Canvas -->
+                <div class="relative w-full h-[165px]">
                     <canvas id="lineChartPeminjaman"></canvas>
                 </div>
             </div>
 
-            <!-- Donut Chart (Distribusi Kategori) -->
-            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-slate-700 flex flex-col transition-colors">
-                <div class="flex justify-between items-center mb-6">
-                    <h3 class="font-bold text-gray-800 dark:text-slate-100 text-base transition-colors">Koleksi Berdasarkan Kategori</h3>
-                </div>
-                <div class="flex-1 w-full relative min-h-[200px] flex items-center justify-center mb-4">
+            <!-- Donut Chart -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-slate-700 flex flex-col">
+                <h3 class="font-bold text-gray-800 dark:text-slate-100 text-sm mb-2">Koleksi per Kategori</h3>
+                <div class="relative w-full h-[165px] flex items-center justify-center">
                     @if(count($dataKategori) > 0)
-                        <!-- Chart.js Canvas -->
                         <canvas id="donutChartKategori"></canvas>
                     @else
-                        <p class="text-sm text-gray-400 dark:text-slate-500 text-center">Belum ada data buku.</p>
+                        <p class="text-xs text-gray-400 dark:text-slate-500">Belum ada data buku.</p>
                     @endif
                 </div>
             </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-
+        <!-- BARIS 4: PEMINJAMAN TERBARU & BUKU POPULER -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
             <!-- Peminjaman Terbaru -->
-            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700 flex flex-col p-6 transition-colors">
-                <h3 class="font-bold text-gray-800 dark:text-slate-100 text-base mb-5 transition-colors">Peminjaman Terbaru</h3>
-                <div class="flex flex-col gap-3 flex-1">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-slate-700 flex flex-col">
+                <h3 class="font-bold text-gray-800 dark:text-slate-100 text-sm mb-2.5">Peminjaman Terbaru</h3>
+
+                <div class="space-y-2 max-h-[145px] overflow-y-auto pr-1 flex-1">
                     @forelse($peminjamanTerbaru as $trx)
-                        @php
-                            $status = strtolower(trim($trx->status));
-                        @endphp
-                        <div class="flex items-center justify-between p-3 bg-gray-50/80 dark:bg-slate-900/50 rounded-xl border border-gray-100/50 dark:border-slate-700/50 transition-colors">
-                            <div>
-                                <p class="text-sm font-bold text-gray-800 dark:text-slate-200 transition-colors">{{ $trx->buku->judul ?? 'Buku Dihapus' }}</p>
-                                <p class="text-xs text-gray-500 dark:text-slate-400 mt-0.5 transition-colors">{{ $trx->anggota->nama_lengkap ?? 'Anggota Dihapus' }}</p>
+                        @php $status = strtolower(trim($trx->status)); @endphp
+                        <div class="flex items-center justify-between gap-3 px-3 py-2 bg-gray-50/80 dark:bg-slate-900/50 rounded-xl border border-gray-100/60 dark:border-slate-700/50">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-gray-800 dark:text-slate-200 truncate">{{ $trx->buku->judul ?? 'Buku Dihapus' }}</p>
+                                <p class="text-[11px] text-gray-500 dark:text-slate-400 truncate">{{ $trx->anggota->nama_lengkap ?? 'Anggota Dihapus' }}</p>
                             </div>
-                            <span class="px-3 py-1 text-[10px] font-bold rounded-lg uppercase tracking-wider transition-colors
-                                {{ $status == 'dipinjam' ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400' : '' }}
-                                {{ $status == 'dikembalikan' ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400' : '' }}
-                                {{ $status == 'terlambat' ? 'bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400' : '' }}">
+                            <span class="px-2.5 py-0.5 text-[10px] font-bold rounded-lg uppercase tracking-wider shrink-0 {{ $warnaStatus[$status] ?? 'bg-gray-100 dark:bg-slate-700 text-gray-600 dark:text-slate-300' }}">
                                 {{ $trx->status }}
                             </span>
                         </div>
                     @empty
-                        <p class="text-sm text-gray-400 dark:text-slate-500 text-center py-4 transition-colors">Belum ada transaksi peminjaman.</p>
+                        <p class="text-xs text-gray-400 dark:text-slate-500 text-center py-6">Belum ada transaksi peminjaman.</p>
                     @endforelse
                 </div>
 
-                <!-- Area Pagination -->
-                <div class="mt-4 pt-4 border-t border-gray-100 dark:border-slate-700 transition-colors">
-                    <style>
-                        .mt-4.pt-4 nav svg { width: 1.25rem; height: 1.25rem; }
-                        .mt-4.pt-4 nav p { margin-top: 0; margin-bottom: 0; font-size: 0.75rem; }
-                        .dark .mt-4.pt-4 nav span[aria-disabled="true"] span { background-color: #1e293b; border-color: #334155; color: #64748b; }
-                        .dark .mt-4.pt-4 nav span[aria-current="page"] span { background-color: #3b82f6; border-color: #3b82f6; color: white; }
-                        .dark .mt-4.pt-4 nav a { background-color: #1e293b; border-color: #334155; color: #cbd5e1; }
-                        .dark .mt-4.pt-4 nav a:hover { background-color: #334155; color: white; }
-                    </style>
-                    {{ $peminjamanTerbaru->links() }}
-                </div>
+                @if($peminjamanTerbaru->hasPages())
+                    <div class="analisis-pagination mt-2.5 pt-2 border-t border-gray-100 dark:border-slate-700">
+                        {{ $peminjamanTerbaru->links() }}
+                    </div>
+                @endif
             </div>
 
             <!-- Buku Populer -->
-            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700 flex flex-col p-6 transition-colors">
-                <div class="flex items-center gap-2 mb-5">
-                    <i class="ph-fill ph-trophy text-amber-500 text-xl"></i>
-                    <h3 class="font-bold text-gray-800 dark:text-slate-100 text-base transition-colors">Buku Paling Populer</h3>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-slate-700 flex flex-col">
+                <div class="flex items-center gap-1.5 mb-2.5">
+                    <i class="ph-fill ph-trophy text-amber-500 text-base"></i>
+                    <h3 class="font-bold text-gray-800 dark:text-slate-100 text-sm">Buku Paling Populer</h3>
                 </div>
-                <div class="flex flex-col gap-3">
+
+                <div class="space-y-2 max-h-[185px] overflow-y-auto pr-1">
                     @forelse($bukuPopuler as $index => $populer)
-                        <div class="flex items-center justify-between p-3 bg-gray-50/80 dark:bg-slate-900/50 rounded-xl border border-gray-100/50 dark:border-slate-700/50 transition-colors">
-                            <div class="flex items-center gap-3">
-                                <!-- Kotak Ikon Piala Berwarna (Emas, Perak, Perunggu, Ungu) -->
-                                <div class="w-10 h-10 rounded-xl flex items-center justify-center shadow-sm shrink-0 transition-colors
-                                    {{ $index == 0 ? 'bg-gradient-to-br from-amber-200 to-amber-400 dark:from-amber-500 dark:to-amber-600 text-amber-900 dark:text-white' :
-                                      ($index == 1 ? 'bg-gradient-to-br from-gray-200 to-gray-300 dark:from-slate-600 dark:to-slate-500 text-gray-700 dark:text-slate-100' :
-                                      ($index == 2 ? 'bg-gradient-to-br from-orange-200 to-orange-300 dark:from-orange-700 dark:to-orange-600 text-orange-900 dark:text-orange-50' :
-                                      'bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-100 dark:border-purple-500/20')) }}"
-                                     title="Peringkat #{{ $index + 1 }}">
-                                    @if($index < 3)
-                                        <i class="ph-fill ph-trophy text-xl"></i>
-                                    @else
-                                        <i class="ph ph-trophy text-xl"></i>
-                                    @endif
+                        @php
+                            $classPiala = $warnaPiala[$index] ?? 'bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-100 dark:border-purple-500/20';
+                        @endphp
+                        <div class="flex items-center justify-between gap-3 px-3 py-2 bg-gray-50/80 dark:bg-slate-900/50 rounded-xl border border-gray-100/60 dark:border-slate-700/50">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-8 h-8 rounded-lg flex items-center justify-center shadow-sm shrink-0 {{ $classPiala }}" title="Peringkat #{{ $index + 1 }}">
+                                    <i class="{{ $index < 3 ? 'ph-fill' : 'ph' }} ph-trophy text-base"></i>
                                 </div>
-                                <div>
-                                    <p class="text-sm font-bold text-gray-800 dark:text-slate-200 line-clamp-1 transition-colors">{{ $populer->buku->judul ?? 'Buku Dihapus' }}</p>
-                                    <p class="text-xs text-gray-500 dark:text-slate-400 mt-0.5 transition-colors">
-                                        <span class="font-semibold text-purple-600 dark:text-purple-400">Top {{ $index + 1 }}</span> &bull; Kategori: {{ ucfirst($populer->buku->kategori ?? '-') }}
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold text-gray-800 dark:text-slate-200 truncate">{{ $populer->buku->judul ?? 'Buku Dihapus' }}</p>
+                                    <p class="text-[11px] text-gray-500 dark:text-slate-400 truncate">
+                                        <span class="font-semibold text-purple-600 dark:text-purple-400">Top {{ $index + 1 }}</span> &bull; {{ ucfirst($populer->buku->kategori ?? '-') }}
                                     </p>
                                 </div>
                             </div>
                             <div class="text-right shrink-0">
-                                <p class="text-sm font-black text-gray-800 dark:text-slate-200 transition-colors">{{ $populer->total_pinjam }}x</p>
-                                <p class="text-[10px] text-gray-500 dark:text-slate-400 uppercase tracking-widest transition-colors">dipinjam</p>
+                                <p class="text-xs font-black text-gray-800 dark:text-slate-200">{{ $populer->total_pinjam }}x</p>
+                                <p class="text-[9px] text-gray-400 dark:text-slate-500 uppercase">pinjam</p>
                             </div>
                         </div>
                     @empty
-                        <p class="text-sm text-gray-400 dark:text-slate-500 text-center py-4 transition-colors">Belum ada statistik buku.</p>
+                        <p class="text-xs text-gray-400 dark:text-slate-500 text-center py-6">Belum ada statistik buku.</p>
                     @endforelse
                 </div>
             </div>
-
         </div>
     </div>
 
-    <!-- MENYIAPKAN DATA LARAVEL UNTUK FILE EXTERNAL JS -->
+    <style>
+        .analisis-pagination nav svg { width: 1rem; height: 1rem; }
+        .analisis-pagination nav p { margin: 0; font-size: 0.7rem; }
+        .dark .analisis-pagination nav span[aria-disabled="true"] span { background-color: #1e293b; border-color: #334155; color: #64748b; }
+        .dark .analisis-pagination nav span[aria-current="page"] span { background-color: #3b82f6; border-color: #3b82f6; color: white; }
+        .dark .analisis-pagination nav a { background-color: #1e293b; border-color: #334155; color: #cbd5e1; }
+        .dark .analisis-pagination nav a:hover { background-color: #334155; color: white; }
+    </style>
+
     <script>
         window.analisisData = {
             chartDates: @js($chartDates),
@@ -213,7 +216,5 @@
             dataKategori: @js($dataKategori)
         };
     </script>
-
-    <!-- MEMANGGIL FILE EXTERNAL JS -->
     <script src="{{ asset('js/chart-analisis.js') }}"></script>
 </x-admin-layout>
