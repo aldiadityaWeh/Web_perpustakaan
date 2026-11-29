@@ -39,25 +39,25 @@
                         </div>
                         <div>
                             <label class="{{ $labelClass }}">Nama Kepala Sekolah</label>
-                            <input type="text" name="kepala_sekolah" value="{{ old('kepala_sekolah', $pengaturan->kepala_sekolah) }}" placeholder="Drs. H. Ahmad, M.Pd." class="{{ $inputClass }}">
+                            <input type="text" name="kepala_sekolah" value="{{ old('kepala_sekolah', $pengaturan->kepala_sekolah) }}" class="{{ $inputClass }}">
                         </div>
                         <div>
                             <label class="{{ $labelClass }}">NIP Kepala Sekolah</label>
-                            <input type="text" name="nip_kepala_sekolah" value="{{ old('nip_kepala_sekolah', $pengaturan->nip_kepala_sekolah) }}" placeholder="NIP Kepala Sekolah" class="{{ $inputClass }}">
+                            <input type="text" name="nip_kepala_sekolah" value="{{ old('nip_kepala_sekolah', $pengaturan->nip_kepala_sekolah) }}" class="{{ $inputClass }}">
                         </div>
 
                         <!-- Baris 2 -->
                         <div>
                             <label class="{{ $labelClass }}">Alamat Lengkap</label>
-                            <input type="text" name="alamat_sekolah" value="{{ old('alamat_sekolah', $pengaturan->alamat_sekolah) }}" placeholder="Jl. Cikopak No. 53..." class="{{ $inputClass }}">
+                            <input type="text" name="alamat_sekolah" value="{{ old('alamat_sekolah', $pengaturan->alamat_sekolah) }}" class="{{ $inputClass }}">
                         </div>
                         <div>
                             <label class="{{ $labelClass }}">Nama Kepala Perpus</label>
-                            <input type="text" name="kepala_perpustakaan" value="{{ old('kepala_perpustakaan', $pengaturan->kepala_perpustakaan) }}" placeholder="Nama Kepala Perpus" class="{{ $inputClass }}">
+                            <input type="text" name="kepala_perpustakaan" value="{{ old('kepala_perpustakaan', $pengaturan->kepala_perpustakaan) }}" class="{{ $inputClass }}">
                         </div>
                         <div>
                             <label class="{{ $labelClass }}">NIP Kepala Perpus</label>
-                            <input type="text" name="nip_kepala" value="{{ old('nip_kepala', $pengaturan->nip_kepala) }}" placeholder="NIP Kepala Perpus" class="{{ $inputClass }}">
+                            <input type="text" name="nip_kepala" value="{{ old('nip_kepala', $pengaturan->nip_kepala) }}" class="{{ $inputClass }}">
                         </div>
                     </div>
                 </div>

@@ -41,13 +41,13 @@
 
                     <div class="md:col-span-2">
                         <label for="judul" class="block text-sm font-semibold text-gray-700 dark:text-slate-300 mb-1.5">Judul Buku <span class="text-red-500">*</span></label>
-                        <input type="text" id="judul" name="judul" value="{{ old('judul') }}" placeholder="Contoh: Laskar Pelangi" class="w-full px-3.5 py-2 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500" required>
+                        <input type="text" id="judul" name="judul" value="{{ old('judul') }}" placeholder="Judul" class="w-full px-3.5 py-2 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500" required>
                     </div>
 
                     <!-- Baris 2: ISBN, Pengarang, Penerbit -->
                     <div>
                         <label for="isbn" class="block text-sm font-semibold text-gray-700 dark:text-slate-300 mb-1.5">ISBN <span class="text-red-500">*</span></label>
-                        <input type="text" id="isbn" name="isbn" value="{{ old('isbn', $buku->isbn ?? '') }}" minlength="5" maxlength="15" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="Ketik 5-15 angka ISBN" class="w-full px-3.5 py-2 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 font-mono" required>
+                        <input type="text" id="isbn" name="isbn" value="{{ old('isbn', $buku->isbn ?? '') }}" minlength="5" maxlength="15" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="ISBN" class="w-full px-3.5 py-2 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 font-mono" required>
                     </div>
 
                     <div>
@@ -94,7 +94,7 @@
 
                     <div>
                         <label for="ddc" class="block text-sm font-semibold text-gray-700 dark:text-slate-300 mb-1.5">No. DDC Spesifik (Opsional)</label>
-                        <input type="text" id="ddc" name="ddc" value="{{ old('ddc') }}" placeholder="Contoh: 030.959" class="w-full px-3.5 py-2 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500">
+                        <input type="text" id="ddc" name="ddc" value="{{ old('ddc') }}" class="w-full px-3.5 py-2 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500">
                     </div>
 
                     <div>
@@ -127,7 +127,7 @@
 
                     <div>
                         <label for="rak" class="block text-sm font-semibold text-gray-700 dark:text-slate-300 mb-1.5">Lokasi Rak <span class="text-red-500">*</span></label>
-                        <input type="text" id="rak" name="rak" value="{{ old('rak') }}" placeholder="Contoh: Rak A1" class="w-full px-3.5 py-2 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500" required>
+                        <input type="text" id="rak" name="rak" value="{{ old('rak') }}" placeholder="Rak" class="w-full px-3.5 py-2 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500" required>
                     </div>
                 </div>
 
