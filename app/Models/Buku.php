@@ -9,8 +9,20 @@ class Buku extends Model
 {
     use HasFactory;
 
-    protected $table = 'buku';
+    public const KATEGORI_DDC = [
+        '000' => 'Komputer, Informasi & Referensi',
+        '100' => 'Filsafat & Psikologi',
+        '200' => 'Agama',
+        '300' => 'Ilmu Sosial',
+        '400' => 'Bahasa',
+        '500' => 'Sains & Matematika',
+        '600' => 'Teknologi & Ilmu Terapan',
+        '700' => 'Kesenian & Rekreasi',
+        '800' => 'Sastra',
+        '900' => 'Sejarah & Geografi',
+    ];
 
+    protected $table = 'buku';
     protected $guarded = ['id'];
 
     public function peminjamans()
@@ -18,24 +30,8 @@ class Buku extends Model
         return $this->hasMany(Peminjaman::class);
     }
 
-    // FUNGSI PENERJEMAH ANGKA KE TEKS KATEGORI
-   public function getNamaKategoriAttribute()
+    public function getNamaKategoriAttribute(): string
     {
-        // Standar Klasifikasi Dewey Decimal (DDC)
-        $kategoriDDC = [
-            '000' => 'Komputer, Informasi & Referensi',
-            '100' => 'Filsafat & Psikologi',
-            '200' => 'Agama',
-            '300' => 'Ilmu Sosial',
-            '400' => 'Bahasa',
-            '500' => 'Sains & Matematika',
-            '600' => 'Teknologi & Ilmu Terapan',
-            '700' => 'Kesenian & Rekreasi',
-            '800' => 'Sastra',
-            '900' => 'Sejarah & Geografi',
-        ];
-
-        // Cocokkan kode (misal '000') dengan teksnya
-        return $kategoriDDC[$this->kategori] ?? 'Kategori Tidak Diketahui';
+        return self::KATEGORI_DDC[$this->kategori] ?? 'Kategori Tidak Diketahui';
     }
 }

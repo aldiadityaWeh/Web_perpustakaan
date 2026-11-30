@@ -16,24 +16,21 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| AREA TAMU (GUEST) - Belum Login
+| AREA TAMU (GUEST)
 |--------------------------------------------------------------------------
 */
 Route::middleware('guest')->group(function () {
-    Route::get('/', function () {
-        return redirect()->route('login');
+    Route::redirect('/', '/login');
+
+    Route::controller(AuthController::class)->group(function () {
+        Route::get('/login', 'showLoginForm')->name('login');
+        Route::post('/login', 'login')->name('login.process');
     });
-
-    Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.process');
-
-    Route::get('/forgot-password', [AuthController::class, 'showForgotPasswordForm'])->name('password.request');
-    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email');
-    Route::get('/reset-password/{token}', [AuthController::class, 'showResetForm'])->name('password.reset');
-    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
 });
 
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->middleware('auth')
+    ->name('logout');
 
 /*
 |--------------------------------------------------------------------------
@@ -44,10 +41,9 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware('auth')->group(function () {
     // --- Dashboard & Profil ---
     Route::get('/admin/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/admin/dashboard/index', [DashboardController::class, 'index'])->name('dashboard.index');
     Route::get('/admin/profil', [ProfilController::class, 'index'])->name('profil.index');
     Route::put('/admin/profil', [ProfilController::class, 'update'])->name('profil.update');
-
+    
     // --- RUTE CREATE DILETAKKAN DI ATAS SEBELUM PARAMETER DINAMIS ---
     Route::get('/admin/buku/create', [BukuController::class, 'create'])->name('buku.create');
     Route::post('/admin/buku', [BukuController::class, 'store'])->name('buku.store');

@@ -74,7 +74,7 @@
             <nav class="flex-1 overflow-y-auto py-4 px-3 flex flex-col gap-1 no-scrollbar">
 
                 <!-- Dashboard -->
-                <a href="{{ route('dashboard.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard.*') ? 'bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-400 font-semibold' : 'text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-700/50 hover:text-gray-900 dark:hover:text-slate-200' }}">
+               <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard') ? 'bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-400 font-semibold' : 'text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-700/50 hover:text-gray-900 dark:hover:text-slate-200' }}">
                     <i class="ph ph-squares-four text-2xl shrink-0"></i>
                     <span x-show="desktopOpen || mobileOpen" x-transition.opacity class="whitespace-nowrap">Dashboard</span>
                 </a>

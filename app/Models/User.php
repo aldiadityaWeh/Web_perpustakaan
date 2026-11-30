@@ -14,7 +14,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'sekolah_id', // <--- TAMBAHKAN BARIS INI AGAR TIDAK BOCOR
+        'role',
     ];
 
     protected $hidden = [
@@ -24,6 +24,11 @@ class User extends Authenticatable
 
     protected $casts = [
         'email_verified_at' => 'datetime',
-        'password' => 'hashed',
+        'password'          => 'hashed',
     ];
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
 }
