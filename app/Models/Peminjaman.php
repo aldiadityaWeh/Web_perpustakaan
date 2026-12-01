@@ -14,6 +14,9 @@ class Peminjaman extends Model
     protected $table = 'peminjaman';
     protected $guarded = ['id'];
     protected $appends = ['hari_terlambat', 'denda_berjalan', 'status_aktual'];
+    protected $casts = [
+    'tanggal_kembali' => 'datetime',
+];
 
     public function anggota()
     {

@@ -67,7 +67,7 @@
 
                 <div class="grid grid-cols-2 gap-2.5 flex-1">
                     @foreach($aksiCepat as $aksi)
-                        @continue($aksi['adminOnly'] && auth()->user()->role !== 'admin')
+                        @continue($aksi['adminOnly'] && !auth()->user()?->isAdmin())
                         <a href="{{ route($aksi['route']) }}" class="group flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-all text-center {{ $aksi['style'] }}">
                             <img src="{{ asset('images/' . $aksi['ikon']) }}" alt="{{ $aksi['label'] }}" class="w-6 h-6 object-contain group-hover:scale-110 transition-transform dark:opacity-90">
                             <span class="text-xs font-semibold">{{ $aksi['label'] }}</span>
@@ -110,7 +110,7 @@
                                         </p>
                                     </td>
                                     <td class="py-3 px-4 text-gray-600 dark:text-slate-400 font-medium text-xs whitespace-nowrap">
-                                        {{ \Carbon\Carbon::parse($trx->tanggal_jatuh_tempo)->locale('id')->translatedFormat('d M Y') }}
+                                        {{ $trx->tanggal_jatuh_tempo ? \Carbon\Carbon::parse($trx->tanggal_jatuh_tempo)->locale('id')->translatedFormat('d M Y') : '-' }}
                                     </td>
                                     <td class="py-3 px-4 text-right whitespace-nowrap">
                                         @if($trx->status_aktual === 'Terlambat')

@@ -95,7 +95,7 @@
                             @php
                                 $statusAkurat  = strtolower(trim($pinjam->status_aktual));
                                 $isRusakHilang = str_contains($pinjam->catatan ?? '', 'Kondisi: Rusak / Hilang');
-                                $nomorUrut     = $loop->iteration + ($peminjamans->currentPage() - 1) * $peminjamans->perPage();
+                                $nomorUrut = $peminjamans->firstItem() + $loop->index;
                             @endphp
 
                             <tr class="hover:bg-gray-50/50 dark:hover:bg-slate-700/30 transition-colors">
@@ -164,7 +164,7 @@
                                             <span class="text-[10px] font-bold text-red-600 dark:text-red-400">
                                                 Denda: Rp {{ number_format($pinjam->denda_berjalan, 0, ',', '.') }}
                                             </span>
-                                        @elseif(in_array($statusAkurat, ['dikembalikan', 'sudah kembali']))
+                                        @elseif($statusAkurat === 'dikembalikan')
                                             @if($pinjam->status_denda === 'Belum Lunas')
                                                 <span class="{{ $badgeBase }} bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 border-red-200 dark:border-red-500/20" title="Denda belum dibayar">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span> Belum Lunas
@@ -215,7 +215,7 @@
                                             <i class="ph ph-eye text-lg"></i>
                                         </a>
 
-                                        @if(auth()->user()->role === 'admin')
+                                        @if(auth()->user()->isAdmin())
                                             <div class="w-px h-4 bg-gray-200 dark:bg-slate-700"></div>
                                             <form action="{{ route('peminjaman.destroy', $pinjam->id) }}" method="POST" onsubmit="event.preventDefault(); konfirmasiHapusPeminjaman(this);">
                                                 @csrf

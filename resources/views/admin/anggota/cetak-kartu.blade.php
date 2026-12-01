@@ -29,17 +29,17 @@
         </div>
     </div>
 
-    <div class="print-container">
-        @foreach($anggota as $a)
-            @php
-                // MENGAMBIL DATA DARI TABEL PENGATURAN SECARA DINAMIS
-                $pengaturanData = \App\Models\Pengaturan::first();
+        @php
+            $pengaturanData = $pengaturan ?? \App\Models\Pengaturan::aktif();
+            $namaSekolah    = $pengaturanData->nama_sekolah ?? 'SD NEGERI 6 CISEUREUH';
+            $alamatSekolah  = $pengaturanData->alamat_sekolah ?? 'Jl. Ipik Gandamanah No.63 Purwakarta';
+            $kepalaSekolah  = $pengaturanData->kepala_sekolah ?? 'Nama Kepala Sekolah';
+            $nipKepala      = $pengaturanData->nip_kepala_sekolah ?? '-';
+            $tanggalCetak   = now('Asia/Jakarta')->format('d-m-Y');
+        @endphp
 
-                $namaSekolah   = $pengaturanData->nama_sekolah ?? 'SD NEGERI 6 CISEUREUH';
-                $alamatSekolah = $pengaturanData->alamat_sekolah ?? 'Jl. Ipik Gandamanah No.63 Purwakarta';
-                $kepalaSekolah = $pengaturanData->kepala_sekolah ?? 'Nama Kepala Sekolah';
-                $nipKepala     = $pengaturanData->nip_kepala_sekolah ?? '-';
-            @endphp
+        <div class="print-container">
+            @foreach($anggota as $a)
 
             <div class="kartu">
                 <div class="kop">
@@ -56,7 +56,7 @@
                 <div class="body-kartu">
                     <!-- TANDA TANGAN KEPALA SEKOLAH (TERHUBUNG KE PENGATURAN) -->
                     <div class="ttd-section">
-                        <div>Purwakarta, {{ date('d-m-Y') }}</div>
+                        <div>Purwakarta, {{ $tanggalCetak }}</div>
                         <div>Kepala Sekolah</div>
                         <div class="ttd-space"></div>
                         <div>

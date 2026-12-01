@@ -74,13 +74,9 @@
                         <div class="relative">
                             <select id="kelas" name="kelas" class="appearance-none w-full px-4 py-2.5 border border-gray-300 dark:border-slate-600 bg-gray-50 dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 focus:border-purple-600 outline-none transition-colors text-sm text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 cursor-pointer" required>
                                 <option value="" disabled {{ old('kelas') ? '' : 'selected' }} class="bg-gray-200 dark:bg-slate-700 text-gray-500 font-semibold">Pilih Kelas</option>
-                                @php $abjadKategori = ['A', 'B', 'C']; @endphp
-                                @for($i = 1; $i <= 6; $i++)
-                                    @foreach($abjadKategori as $huruf)
-                                        @php $nilaiKelas = $i . $huruf; @endphp
-                                        <option value="{{ $nilaiKelas }}" class="bg-gray-50 dark:bg-slate-800 text-gray-700 dark:text-slate-200 text-sm" {{ old('kelas') == $nilaiKelas ? 'selected' : '' }}>Kelas {{ $nilaiKelas }}</option>
-                                    @endforeach
-                                @endfor
+                                @foreach(\App\Models\Anggota::DAFTAR_KELAS as $nilaiKelas)
+                                    <option value="{{ $nilaiKelas }}" class="bg-gray-50 dark:bg-slate-800 text-gray-700 dark:text-slate-200 text-sm" {{ old('kelas') == $nilaiKelas ? 'selected' : '' }}>Kelas {{ $nilaiKelas }}</option>
+                                @endforeach
                             </select>
                             <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
                                 <i class="ph ph-caret-down text-gray-500 dark:text-slate-400"></i>

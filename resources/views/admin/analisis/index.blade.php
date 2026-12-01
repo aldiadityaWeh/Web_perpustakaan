@@ -4,7 +4,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     @php
-        $periodeTeks = \Carbon\Carbon::parse($startDate)->translatedFormat('d M') . ' - ' . \Carbon\Carbon::parse($endDate)->translatedFormat('d M Y');
+        $periodeTeks = \Carbon\Carbon::parse($startDate)->locale('id')->translatedFormat('d M') . ' - ' . \Carbon\Carbon::parse($endDate)->locale('id')->translatedFormat('d M Y');
 
         // Data 4 kartu ringkasan agar HTML lebih rapi & mudah dibaca
         $ringkasan = [
@@ -70,14 +70,18 @@
             </div>
 
             <form action="{{ route('analisis.index') }}" method="GET"
+                x-data="{ startDate: '{{ $startDate }}', endDate: '{{ $endDate }}' }"
                 class="bg-white dark:bg-slate-800 px-2.5 py-1.5 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700 flex flex-wrap items-center gap-2 w-fit">
                 <div class="flex items-center gap-1.5 px-1">
                     <i class="ph ph-calendar-blank text-gray-400 dark:text-slate-500"></i>
-                    <input type="date" name="start_date" value="{{ $startDate }}" class="text-xs font-medium text-gray-700 dark:text-slate-200 bg-transparent outline-none cursor-pointer [color-scheme:light] dark:[color-scheme:dark]" required>
+                    <input type="date" name="start_date" x-model="startDate"
+                        @change="if(endDate < startDate) endDate = startDate"
+                        class="text-xs font-medium text-gray-700 dark:text-slate-200 bg-transparent outline-none cursor-pointer [color-scheme:light] dark:[color-scheme:dark]" required>
                 </div>
                 <span class="text-gray-300 dark:text-slate-600 font-bold">-</span>
                 <div class="flex items-center px-1">
-                    <input type="date" name="end_date" value="{{ $endDate }}" class="text-xs font-medium text-gray-700 dark:text-slate-200 bg-transparent outline-none cursor-pointer [color-scheme:light] dark:[color-scheme:dark]" required>
+                    <input type="date" name="end_date" x-model="endDate" :min="startDate"
+                        class="text-xs font-medium text-gray-700 dark:text-slate-200 bg-transparent outline-none cursor-pointer [color-scheme:light] dark:[color-scheme:dark]" required>
                 </div>
                 <button type="submit" class="bg-purple-600 hover:bg-purple-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm cursor-pointer">
                     <i class="ph ph-funnel"></i> Filter
@@ -140,14 +144,17 @@
 
                 <div class="space-y-2 max-h-[145px] overflow-y-auto pr-1 flex-1">
                     @forelse($peminjamanTerbaru as $trx)
-                        @php $status = strtolower(trim($trx->status)); @endphp
+                        @php
+                            $statusTampil = $trx->status_aktual ?? $trx->status;
+                            $status = strtolower(trim($statusTampil));
+                        @endphp
                         <div class="flex items-center justify-between gap-3 px-3 py-2 bg-gray-50/80 dark:bg-slate-900/50 rounded-xl border border-gray-100/60 dark:border-slate-700/50">
                             <div class="min-w-0">
                                 <p class="text-xs font-bold text-gray-800 dark:text-slate-200 truncate">{{ $trx->buku->judul ?? 'Buku Dihapus' }}</p>
                                 <p class="text-[11px] text-gray-500 dark:text-slate-400 truncate">{{ $trx->anggota->nama_lengkap ?? 'Anggota Dihapus' }}</p>
                             </div>
                             <span class="px-2.5 py-0.5 text-[10px] font-bold rounded-lg uppercase tracking-wider shrink-0 {{ $warnaStatus[$status] ?? 'bg-gray-100 dark:bg-slate-700 text-gray-600 dark:text-slate-300' }}">
-                                {{ $trx->status }}
+                                {{ $statusTampil }}
                             </span>
                         </div>
                     @empty
@@ -182,7 +189,8 @@
                                 <div class="min-w-0">
                                     <p class="text-xs font-bold text-gray-800 dark:text-slate-200 truncate">{{ $populer->buku->judul ?? 'Buku Dihapus' }}</p>
                                     <p class="text-[11px] text-gray-500 dark:text-slate-400 truncate">
-                                        <span class="font-semibold text-purple-600 dark:text-purple-400">Top {{ $index + 1 }}</span> &bull; {{ ucfirst($populer->buku->kategori ?? '-') }}
+                                        <span class="font-semibold text-purple-600 dark:text-purple-400">Top {{ $index + 1 }}</span> &bull;
+                                        {{ $populer->buku?->nama_kategori ? $populer->buku->kategori . ' - ' . $populer->buku->nama_kategori : ucfirst($populer->buku?->kategori ?? '-') }}
                                     </p>
                                 </div>
                             </div>

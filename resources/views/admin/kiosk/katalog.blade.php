@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 @php
-    $maksBuku        = (int) ($pengaturan->maksimal_buku_pinjam ?? 3);
-    $maksHari        = (int) ($pengaturan->maksimal_hari_pinjam ?? 7);
+    $pengaturanData   = $pengaturan ?? \App\Models\Pengaturan::aktif();
+    $maksBuku         = (int) ($pengaturanData->maksimal_buku_pinjam ?? 3);
+    $maksHari         = (int) ($pengaturanData->maksimal_hari_pinjam ?? 7);
     $dipinjamSekarang = (int) ($sedangDipinjam ?? 0);
-    $kuotaTersisa    = (int) ($sisaKuota ?? max(0, $maksBuku - $dipinjamSekarang));
-    $tglBatasKembali = \Carbon\Carbon::today()->addDays($maksHari)->translatedFormat('d M Y');
+    $kuotaTersisa     = (int) ($sisaKuota ?? max(0, $maksBuku - $dipinjamSekarang));
+    $tglBatasKembali  = now('Asia/Jakarta')->addDays($maksHari)->locale('id')->translatedFormat('d M Y');
+    $totalBukuKatalog = collect($bukus ?? [])->flatten(1)->count();
 
     $kategoriLabel = [
         '000' => 'Komputer & Informasi', '100' => 'Filsafat & Psikologi', '200' => 'Agama',
@@ -34,7 +36,7 @@
       data-batas-kembali="{{ $tglBatasKembali }}"
       data-maks-hari="{{ $maksHari }}"
       data-flash-success="{{ session('success') ?? '' }}"
-      data-flash-error="{{ session('error') ?? '' }}">
+      data-flash-error="{{ session('error') ?? ($errors->any() ? $errors->first() : '') }}">
 
     <!-- HEADER -->
     <header class="bg-[#5a86e5] dark:bg-slate-900 sticky top-0 z-40 shadow-sm border-b border-transparent dark:border-slate-800">
@@ -104,7 +106,7 @@
                 <!-- Input Cari -->
                 <div class="relative w-full md:w-[440px]">
                     <i class="ph ph-magnifying-glass text-gray-400 text-lg absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                    <input type="text" x-model="searchQuery" placeholder="Cari judul, kode buku, atau pengarang..."
+                    <input x-ref="searchInput" type="text" x-model="searchQuery" placeholder="Cari judul, kode buku, atau pengarang..."
                            class="w-full pl-11 pr-10 py-3 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-full shadow-sm focus:ring-2 focus:ring-[#5a86e5] outline-none text-sm font-medium text-gray-700 dark:text-slate-200 placeholder-gray-400">
                     <button type="button" x-show="searchQuery.length > 0" x-cloak @click="searchQuery = ''"
                             class="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 cursor-pointer">
@@ -163,84 +165,94 @@
                 </div>
 
                 <!-- Tombol Cari -->
-                <button type="button" class="w-full md:w-auto bg-[#5a86e5] hover:bg-blue-600 text-white px-7 h-12 rounded-full font-bold shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+                <button type="button"
+                        @click="searchQuery.trim() === '' ? $refs.searchInput.focus() : $refs.katalogGrid.scrollIntoView({ behavior: 'smooth', block: 'start' })"
+                        class="w-full md:w-auto bg-[#5a86e5] hover:bg-blue-600 text-white px-7 h-12 rounded-full font-bold shadow-sm flex items-center justify-center gap-2 cursor-pointer">
                     <i class="ph-bold ph-magnifying-glass text-base"></i> Cari
                 </button>
             </div>
         </section>
 
         <!-- GRID KATALOG BUKU -->
-        <section class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
-            @foreach($bukus ?? [] as $kategori => $kumpulanBuku)
-                @foreach($kumpulanBuku as $buku)
-                    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700 flex flex-col h-full group hover:shadow-md transition"
-                         x-show="matchesSearch(@js($buku->judul), @js($buku->pengarang ?? ''), @js($buku->kode_buku ?? ''), @js((string) $kategori))">
+        <section x-ref="katalogGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
+            @if($totalBukuKatalog === 0)
+                <div class="col-span-full py-14 text-center bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700">
+                    <i class="ph ph-books text-4xl text-gray-300 dark:text-slate-600 mb-2"></i>
+                    <p class="text-sm font-bold text-gray-700 dark:text-slate-200">Belum Ada Buku Tersedia</p>
+                    <p class="text-xs text-gray-400 dark:text-slate-500 mt-1">Stok buku di perpustakaan sedang kosong atau dipinjam semua.</p>
+                </div>
+            @else
+                @foreach($bukus ?? [] as $kategori => $kumpulanBuku)
+                    @foreach($kumpulanBuku as $buku)
+                        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700 flex flex-col h-full group hover:shadow-md transition"
+                             x-show="matchesSearch(@js($buku->judul), @js($buku->pengarang ?? ''), @js($buku->kode_buku ?? ''), @js((string) $kategori))">
 
-                        <!-- Sampul Buku -->
-                        <div class="p-2.5 pb-0">
-                            <div @click="toggleBook({{ $buku->id }})"
-                                 class="relative w-full aspect-[4/5] bg-gray-100 dark:bg-slate-900 rounded-xl cursor-pointer overflow-hidden border border-gray-50 dark:border-slate-700">
-                                @if($buku->gambar_sampul)
-                                    <img src="{{ asset('storage/' . $buku->gambar_sampul) }}"
-                                         alt="Sampul {{ $buku->judul }}"
-                                         onerror="this.onerror=null;this.src='https://placehold.co/300x400/f3f4f6/a1a1aa?text=Buku'"
-                                         class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                         :class="isSelected({{ $buku->id }}) ? 'scale-105 opacity-80' : ''">
-                                @else
-                                    <div class="w-full h-full flex items-center justify-center text-gray-400 dark:text-slate-600">
-                                        <i class="ph ph-book-open text-3xl"></i>
-                                    </div>
-                                @endif
+                            <!-- Sampul Buku -->
+                            <div class="p-2.5 pb-0">
+                                <div @click="toggleBook({{ $buku->id }})"
+                                     class="relative w-full aspect-[4/5] bg-gray-100 dark:bg-slate-900 rounded-xl cursor-pointer overflow-hidden border border-gray-50 dark:border-slate-700">
+                                    @if($buku->gambar_sampul)
+                                        <img src="{{ asset('storage/' . $buku->gambar_sampul) }}"
+                                             alt="Sampul {{ $buku->judul }}"
+                                             onerror="this.onerror=null;this.src='https://placehold.co/300x400/f3f4f6/a1a1aa?text=Buku'"
+                                             class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                             :class="isSelected({{ $buku->id }}) ? 'scale-105 opacity-80' : ''">
+                                    @else
+                                        <div class="w-full h-full flex items-center justify-center text-gray-400 dark:text-slate-600">
+                                            <i class="ph ph-book-open text-3xl"></i>
+                                        </div>
+                                    @endif
 
-                                <!-- Checklist Jika Dipilih -->
-                                <div x-show="isSelected({{ $buku->id }})" x-cloak x-transition
-                                     class="absolute inset-0 bg-[#5a86e5]/20 dark:bg-blue-500/30 flex items-start justify-end p-2 z-10">
-                                    <div class="bg-[#5a86e5] text-white rounded-full p-1 shadow-lg">
-                                        <i class="ph-fill ph-check-circle text-lg"></i>
+                                    <!-- Checklist Jika Dipilih -->
+                                    <div x-show="isSelected({{ $buku->id }})" x-cloak x-transition
+                                         class="absolute inset-0 bg-[#5a86e5]/20 dark:bg-blue-500/30 flex items-start justify-end p-2 z-10">
+                                        <div class="bg-[#5a86e5] text-white rounded-full p-1 shadow-lg">
+                                            <i class="ph-fill ph-check-circle text-lg"></i>
+                                        </div>
                                     </div>
+
+                                    <!-- Badge Sisa Stok -->
+                                    <span class="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 bg-gray-800/90 backdrop-blur-sm text-white text-[9px] px-2.5 py-0.5 rounded-full font-bold tracking-wider uppercase whitespace-nowrap">
+                                        Sisa: {{ $buku->stok }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Info & Tombol Pilih -->
+                            <div class="flex flex-col flex-1 p-3">
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <p class="text-[9px] font-bold text-[#5a86e5] dark:text-blue-400 uppercase tracking-wider line-clamp-1">
+                                        {{ $kategoriLabel[$kategori] ?? $kategori }}
+                                    </p>
+                                    @if($buku->kode_buku)
+                                        <span class="shrink-0 px-1.5 py-0.5 rounded bg-purple-50 dark:bg-purple-500/15 text-purple-600 dark:text-purple-400 font-mono text-[9px] font-bold">
+                                            {{ $buku->kode_buku }}
+                                        </span>
+                                    @endif
                                 </div>
 
-                                <!-- Badge Sisa Stok -->
-                                <span class="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 bg-gray-800/90 backdrop-blur-sm text-white text-[9px] px-2.5 py-0.5 rounded-full font-bold tracking-wider uppercase whitespace-nowrap">
-                                    Sisa: {{ $buku->stok }}
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Info & Tombol Pilih -->
-                        <div class="flex flex-col flex-1 p-3">
-                            <div class="flex items-center justify-between gap-1 mb-1">
-                                <p class="text-[9px] font-bold text-[#5a86e5] dark:text-blue-400 uppercase tracking-wider line-clamp-1">
-                                    {{ $kategoriLabel[$kategori] ?? $kategori }}
+                                <h4 class="font-extrabold text-gray-900 dark:text-slate-100 text-xs sm:text-[13px] leading-snug line-clamp-2 mb-0.5 min-h-[2.1rem]" title="{{ $buku->judul }}">
+                                    {{ $buku->judul }}
+                                </h4>
+                                <p class="text-[11px] text-gray-400 dark:text-slate-500 line-clamp-1 mb-2.5" title="{{ $buku->pengarang ?: '-' }}">
+                                    {{ $buku->pengarang ?: '-' }}
                                 </p>
-                                @if($buku->kode_buku)
-                                    <span class="shrink-0 px-1.5 py-0.5 rounded bg-purple-50 dark:bg-purple-500/15 text-purple-600 dark:text-purple-400 font-mono text-[9px] font-bold">
-                                        {{ $buku->kode_buku }}
-                                    </span>
-                                @endif
+
+                                <button type="button" @click="toggleBook({{ $buku->id }})"
+                                        class="mt-auto w-full py-1.5 sm:py-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition cursor-pointer"
+                                        :class="isSelected({{ $buku->id }})
+                                            ? 'bg-red-50 text-red-500 border-red-200 hover:bg-red-500 hover:text-white dark:bg-red-500/10 dark:border-red-500/30'
+                                            : (maxLimit <= 0
+                                                ? 'bg-gray-100 text-gray-400 border-gray-200 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-500 cursor-not-allowed'
+                                                : 'bg-white text-[#5a86e5] border-gray-200 hover:border-[#5a86e5] dark:bg-slate-800 dark:border-slate-600 dark:hover:border-blue-500')">
+                                    <i class="text-sm" :class="isSelected({{ $buku->id }}) ? 'ph ph-x-circle' : (maxLimit <= 0 ? 'ph ph-lock' : 'ph ph-plus-circle')"></i>
+                                    <span x-text="isSelected({{ $buku->id }}) ? 'Batal' : (maxLimit <= 0 ? 'Kuota Penuh' : 'Pilih')"></span>
+                                </button>
                             </div>
-
-                            <h4 class="font-extrabold text-gray-900 dark:text-slate-100 text-xs sm:text-[13px] leading-snug line-clamp-2 mb-0.5 min-h-[2.1rem]" title="{{ $buku->judul }}">
-                                {{ $buku->judul }}
-                            </h4>
-                            <p class="text-[11px] text-gray-400 dark:text-slate-500 line-clamp-1 mb-2.5" title="{{ $buku->pengarang }}">
-                                {{ $buku->pengarang }}
-                            </p>
-
-                            <button type="button" @click="toggleBook({{ $buku->id }})"
-                                    class="mt-auto w-full py-1.5 sm:py-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition cursor-pointer"
-                                    :class="isSelected({{ $buku->id }})
-                                        ? 'bg-red-50 text-red-500 border-red-200 hover:bg-red-500 hover:text-white dark:bg-red-500/10 dark:border-red-500/30'
-                                        : (maxLimit <= 0
-                                            ? 'bg-gray-100 text-gray-400 border-gray-200 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-500 cursor-not-allowed'
-                                            : 'bg-white text-[#5a86e5] border-gray-200 hover:border-[#5a86e5] dark:bg-slate-800 dark:border-slate-600 dark:hover:border-blue-500')">
-                                <i class="text-sm" :class="isSelected({{ $buku->id }}) ? 'ph ph-x-circle' : (maxLimit <= 0 ? 'ph ph-lock' : 'ph ph-plus-circle')"></i>
-                                <span x-text="isSelected({{ $buku->id }}) ? 'Batal' : (maxLimit <= 0 ? 'Kuota Penuh' : 'Pilih')"></span>
-                            </button>
                         </div>
-                    </div>
+                    @endforeach
                 @endforeach
-            @endforeach
+            @endif
         </section>
 
         <!-- Keterangan Hasil Filter -->

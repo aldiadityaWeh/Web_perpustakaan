@@ -22,30 +22,46 @@
         .ttd-column { display: table-cell; width: 50%; text-align: center; vertical-align: top; }
         .ttd-space { height: 60px; }
 
-        /* Hilangkan elemen yang tidak perlu saat di-print */
+        /* Pengaturan cetak multi-halaman */
         @media print {
             @page { margin: 1cm; }
             .no-print { display: none; }
+            thead { display: table-header-group; }
+            tfoot { display: table-row-group; }
+            tr { page-break-inside: avoid; }
         }
     </style>
 </head>
 <body onload="window.print()">
 
+    @php
+        $pengaturanData = $pengaturan ?? \App\Models\Pengaturan::aktif();
+        $tanggalCetak   = now('Asia/Jakarta')->locale('id')->translatedFormat('d F Y');
+        $startDate      = isset($request) ? $request->input('start_date') : request('start_date');
+        $endDate        = isset($request) ? $request->input('end_date') : request('end_date');
+        $totalDenda     = 0;
+    @endphp
+
     <!-- KOP SURAT DINAMIS -->
     <div class="kop-surat">
-        <h1>{{ strtoupper($pengaturan->nama_sekolah ?? 'SEKOLAH') }}</h1>
+        <h1>{{ strtoupper($pengaturanData->nama_sekolah ?? 'SEKOLAH') }}</h1>
         <p>PERPUSTAKAAN SEKOLAH</p>
-        <p>{{ $pengaturan->alamat_sekolah ?? 'Alamat Belum Diatur' }}</p>
+        <p>{{ $pengaturanData->alamat_sekolah ?? 'Alamat Belum Diatur' }}</p>
     </div>
 
     <div class="judul-laporan">
         LAPORAN TRANSAKSI SIRKULASI PEMINJAMAN BUKU<br>
         <span style="font-size: 12px; font-weight: normal; text-transform: none;">
-            @if(request('start_date') && request('end_date'))
-                Periode: <strong>{{ \Carbon\Carbon::parse(request('start_date'))->format('d/m/Y') }}</strong> s.d <strong>{{ \Carbon\Carbon::parse(request('end_date'))->format('d/m/Y') }}</strong>
+            @if($startDate && $endDate)
+                Periode: <strong>{{ \Carbon\Carbon::parse($startDate)->format('d/m/Y') }}</strong> s.d <strong>{{ \Carbon\Carbon::parse($endDate)->format('d/m/Y') }}</strong>
+            @elseif($startDate)
+                Periode Mulai: <strong>{{ \Carbon\Carbon::parse($startDate)->format('d/m/Y') }}</strong>
+            @elseif($endDate)
+                Periode Sampai: <strong>{{ \Carbon\Carbon::parse($endDate)->format('d/m/Y') }}</strong>
             @else
                 Semua Riwayat Transaksi
             @endif
+            &nbsp;|&nbsp; Dicetak pada: {{ $tanggalCetak }}
         </span>
     </div>
 
@@ -62,19 +78,18 @@
             </tr>
         </thead>
         <tbody>
-            @php $totalDenda = 0; @endphp
-            @forelse($peminjaman as $index => $trx)
+            @forelse($peminjaman as $trx)
                 @php
                     $dendaNominal = (int) ($trx->denda ?? 0);
                     $totalDenda += $dendaNominal;
                 @endphp
                 <tr>
-                    <td class="text-center">{{ $index + 1 }}</td>
-                    <td class="text-center">{{ \Carbon\Carbon::parse($trx->tanggal_pinjam)->format('d/m/Y') }}</td>
-                    <td class="text-center">{{ $trx->anggota->nis ?? '-' }}</td>
-                    <td>{{ $trx->anggota->nama_lengkap ?? '-' }}</td>
-                    <td>{{ $trx->buku->judul ?? '-' }}</td>
-                    <td class="text-center">{{ ucfirst($trx->status_aktual ?? $trx->status) }}</td>
+                    <td class="text-center">{{ $loop->iteration }}</td>
+                    <td class="text-center">{{ $trx->tanggal_pinjam ? \Carbon\Carbon::parse($trx->tanggal_pinjam)->format('d/m/Y') : '-' }}</td>
+                    <td class="text-center">{{ $trx->anggota?->nis ?: '-' }}</td>
+                    <td>{{ $trx->anggota?->nama_lengkap ?: 'Anggota Dihapus' }}</td>
+                    <td>{{ $trx->buku?->judul ?: 'Buku Dihapus' }}</td>
+                    <td class="text-center">{{ ucfirst($trx->status_aktual ?? $trx->status ?? '-') }}</td>
                     <td class="text-right">
                         @if($dendaNominal > 0)
                             Rp {{ number_format($dendaNominal, 0, ',', '.') }}
@@ -93,16 +108,16 @@
             @endforelse
         </tbody>
         @if(count($peminjaman) > 0)
-        <tfoot>
-            <tr>
-                <th colspan="6" class="text-right" style="background-color: #f9f9f9;">Total Transaksi Sirkulasi:</th>
-                <th class="text-center" style="background-color: #f9f9f9;">{{ count($peminjaman) }} Transaksi</th>
-            </tr>
-            <tr>
-                <th colspan="6" class="text-right" style="background-color: #f9f9f9;">Total Keseluruhan Denda:</th>
-                <th class="text-right" style="background-color: #f9f9f9;">Rp {{ number_format($totalDenda, 0, ',', '.') }}</th>
-            </tr>
-        </tfoot>
+            <tfoot>
+                <tr>
+                    <th colspan="6" class="text-right" style="background-color: #f9f9f9;">Total Transaksi Sirkulasi:</th>
+                    <th class="text-center" style="background-color: #f9f9f9;">{{ count($peminjaman) }} Transaksi</th>
+                </tr>
+                <tr>
+                    <th colspan="6" class="text-right" style="background-color: #f9f9f9;">Total Keseluruhan Denda:</th>
+                    <th class="text-right" style="background-color: #f9f9f9;">Rp {{ number_format($totalDenda, 0, ',', '.') }}</th>
+                </tr>
+            </tfoot>
         @endif
     </table>
 
@@ -113,17 +128,17 @@
             <p>Mengetahui,</p>
             <p>Kepala Perpustakaan</p>
             <div class="ttd-space"></div>
-            <p style="font-weight: bold; text-decoration: underline;">{{ $pengaturan->kepala_perpustakaan ?? 'Nama Kepala Perpus' }}</p>
-            <p>NIP. {{ $pengaturan->nip_kepala ?? '-' }}</p>
+            <p style="font-weight: bold; text-decoration: underline;">{{ $pengaturanData->kepala_perpustakaan ?? 'Nama Kepala Perpus' }}</p>
+            <p>NIP. {{ $pengaturanData->nip_kepala ?? '-' }}</p>
         </div>
 
         <!-- Kolom Kanan: Kepala Sekolah -->
         <div class="ttd-column">
-            <p>Purwakarta, {{ \Carbon\Carbon::now()->translatedFormat('d F Y') }}</p>
+            <p>Purwakarta, {{ $tanggalCetak }}</p>
             <p>Kepala Sekolah</p>
             <div class="ttd-space"></div>
-            <p style="font-weight: bold; text-decoration: underline;">{{ $pengaturan->kepala_sekolah ?? 'Nama Kepala Sekolah' }}</p>
-            <p>NIP. {{ $pengaturan->nip_kepala_sekolah ?? '-' }}</p>
+            <p style="font-weight: bold; text-decoration: underline;">{{ $pengaturanData->kepala_sekolah ?? 'Nama Kepala Sekolah' }}</p>
+            <p>NIP. {{ $pengaturanData->nip_kepala_sekolah ?? '-' }}</p>
         </div>
     </div>
 

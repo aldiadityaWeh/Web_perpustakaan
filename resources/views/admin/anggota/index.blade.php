@@ -9,7 +9,7 @@
                 <p class="text-sm text-gray-500 dark:text-slate-400 mt-1 transition-colors">Kelola data siswa dan pustakawan yang terdaftar</p>
                 <div class="mt-2 inline-flex items-center gap-2 bg-blue-100 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 px-3 py-1.5 rounded-lg text-xs font-bold border border-blue-200 dark:border-blue-500/20 transition-colors">
                     <img src="{{ asset('images/anggota.png') }}" alt="Ikon Anggota" class="w-4 h-4 object-contain shrink-0">
-                    <span>Total Anggota Aktif: {{ number_format(\App\Models\Anggota::count(), 0, ',', '.') }} Orang</span>
+                    <span>Total Anggota Aktif: {{ number_format(\App\Models\Anggota::where('status', 'Aktif')->count(), 0, ',', '.') }} Orang</span>
                 </div>
             </div>
 
@@ -53,7 +53,7 @@
                     </div>
                 </div>
 
-                @if(auth()->user()->role === 'admin')
+                @if(auth()->user()->isAdmin())
                     <a href="{{ route('anggota.create') }}" class="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-5 py-2.5 rounded-xl font-medium transition-all shadow-sm hover:shadow-md focus:outline-none shrink-0">
                         <i class="ph ph-user-plus text-lg"></i> Tambah Anggota
                     </a>
@@ -163,7 +163,7 @@
                                 <div class="inline-flex items-center justify-center p-1 bg-white dark:bg-slate-900/50 border border-gray-200 dark:border-slate-700 rounded-xl shadow-sm gap-1">
                                     <a href="{{ route('anggota.show', $anggota->id) }}" class="p-1.5 text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-500/10 rounded-lg transition-colors" title="Lihat Profil"><i class="ph ph-user-circle text-lg"></i></a>
 
-                                    @if(auth()->user()->role === 'admin')
+                                    @if(auth()->user()->isAdmin())
                                         <div class="w-px h-4 bg-gray-200 dark:bg-slate-700"></div>
                                         <a href="{{ route('anggota.edit', $anggota->id) }}" class="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors" title="Edit Data"><i class="ph ph-pencil-simple text-lg"></i></a>
                                         <div class="w-px h-4 bg-gray-200 dark:bg-slate-700"></div>

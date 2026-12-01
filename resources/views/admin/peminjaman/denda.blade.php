@@ -168,7 +168,7 @@
                                     @endif
 
                                     <!-- TOMBOL HAPUS TAGIHAN (KHUSUS ADMIN) -->
-                                    @if(auth()->user()->role === 'admin')
+                                    @if(auth()->user()->isAdmin())
                                         <div class="w-px h-4 bg-gray-200 dark:bg-slate-700 mx-0.5"></div>
                                         <form action="{{ route('peminjaman.destroy', $pinjam->id) }}" method="POST" class="m-0 p-0" onsubmit="event.preventDefault(); konfirmasiHapusDenda(this);">
                                             @csrf
@@ -217,60 +217,5 @@
 
     <!-- LIBRARY SWEETALERT2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-    <script>
-        function konfirmasiTerimaGantiDenda(form) {
-            const isDark = document.documentElement.classList.contains('dark');
-
-            Swal.fire({
-                title: 'Terima Buku Ganti?',
-                text: "Apakah siswa sudah menyerahkan buku fisik pengganti yang baru? Stok akan ditambahkan ke sistem.",
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#f59e0b',
-                cancelButtonColor: isDark ? '#334155' : '#6b7280',
-                confirmButtonText: 'Ya, Terima & Putar Stok',
-                cancelButtonText: 'Batal',
-                reverseButtons: true,
-                background: isDark ? '#1e293b' : '#ffffff',
-                color: isDark ? '#f8fafc' : '#1e293b',
-                customClass: {
-                    popup: 'rounded-2xl shadow-xl border ' + (isDark ? 'border-slate-700' : 'border-transparent'),
-                    confirmButton: 'px-5 py-2.5 rounded-lg text-sm font-bold shadow-sm',
-                    cancelButton: 'px-5 py-2.5 rounded-lg text-sm font-bold shadow-sm'
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    form.submit();
-                }
-            });
-        }
-
-        function konfirmasiHapusDenda(form) {
-            const isDark = document.documentElement.classList.contains('dark');
-
-            Swal.fire({
-                title: 'Hapus Tagihan Denda?',
-                text: "Transaksi dan tagihan denda ini akan dihapus permanen dari sistem.",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#ef4444',
-                cancelButtonColor: isDark ? '#334155' : '#6b7280',
-                confirmButtonText: 'Ya, Hapus!',
-                cancelButtonText: 'Batal',
-                reverseButtons: true,
-                background: isDark ? '#1e293b' : '#ffffff',
-                color: isDark ? '#f8fafc' : '#1e293b',
-                customClass: {
-                    popup: 'rounded-2xl shadow-xl border ' + (isDark ? 'border-slate-700' : 'border-transparent'),
-                    confirmButton: 'px-5 py-2.5 rounded-lg text-sm font-bold shadow-sm',
-                    cancelButton: 'px-5 py-2.5 rounded-lg text-sm font-bold shadow-sm'
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    form.submit();
-                }
-            });
-        }
-    </script>
+    <script src="{{ asset('js/denda-index.js') }}"></script>
 </x-admin-layout>

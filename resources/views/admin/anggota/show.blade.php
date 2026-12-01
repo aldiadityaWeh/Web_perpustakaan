@@ -21,7 +21,7 @@
             </a>
 
             <!-- HANYA ADMIN YANG BISA MELIHAT TOMBOL EDIT -->
-            @if(auth()->user()->role === 'admin')
+            @if(auth()->user()->isAdmin())
                 <a href="{{ route('anggota.edit', $anggota->id) }}" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl text-sm font-medium transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900">
                     <i class="ph ph-pencil-simple text-base"></i>
                     Edit Anggota
@@ -118,7 +118,9 @@
                     </div>
                     <div class="sm:col-span-2 pt-3 border-t border-gray-100 dark:border-slate-700 flex items-center justify-between">
                         <span class="text-[11px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider">Terdaftar Sejak</span>
-                        <span class="font-medium text-gray-600 dark:text-slate-400 text-xs">{{ $anggota->created_at->format('d F Y') }}</span>
+                        <span class="font-medium text-gray-600 dark:text-slate-400 text-xs">
+                            {{ $anggota->created_at ? $anggota->created_at->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d F Y') : '-' }}
+                        </span>
                     </div>
                 </div>
             </div>
@@ -148,32 +150,36 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-50 dark:divide-slate-700/50">
-                        @forelse($anggota->peminjamans as $pinjam)
+                        @forelse($anggota->peminjamans->sortByDesc('id') as $pinjam)
                         <tr class="hover:bg-gray-50/50 dark:hover:bg-slate-700/30 transition-colors text-xs sm:text-sm">
                             <td class="py-3 px-4 text-gray-600 dark:text-slate-400 font-medium text-center">{{ $loop->iteration }}</td>
                             <td class="py-3 px-4 font-bold text-gray-800 dark:text-slate-200">
                                 {{ $pinjam->buku->judul ?? 'Buku telah dihapus' }}
                             </td>
                             <td class="py-3 px-4 text-gray-600 dark:text-slate-400 whitespace-nowrap">
-                                {{ \Carbon\Carbon::parse($pinjam->tanggal_pinjam)->format('d M Y') }}
+                                {{ \Carbon\Carbon::parse($pinjam->tanggal_pinjam)->locale('id')->translatedFormat('d M Y') }}
                             </td>
                             <td class="py-3 px-4 text-gray-600 dark:text-slate-400 whitespace-nowrap">
                                 @if($pinjam->tanggal_kembali)
-                                    {{ \Carbon\Carbon::parse($pinjam->tanggal_kembali)->format('d M Y') }}
+                                    @php $tglKembali = $pinjam->tanggal_kembali->timezone('Asia/Jakarta'); @endphp
+                                    <span class="block">{{ $tglKembali->locale('id')->translatedFormat('d M Y') }}</span>
+                                    @if($tglKembali->format('H:i:s') !== '00:00:00')
+                                        <span class="block text-[10px] text-gray-400 dark:text-slate-500">{{ $tglKembali->format('H:i') }} WIB</span>
+                                    @endif
                                 @else
                                     <span class="text-gray-400 dark:text-slate-500 italic">Belum kembali</span><br>
-                                    <span class="text-[10px] font-bold text-red-500 dark:text-red-400">Batas: {{ \Carbon\Carbon::parse($pinjam->tanggal_jatuh_tempo)->format('d M Y') }}</span>
+                                    <span class="text-[10px] font-bold text-red-500 dark:text-red-400">Batas: {{ \Carbon\Carbon::parse($pinjam->tanggal_jatuh_tempo)->locale('id')->translatedFormat('d M Y') }}</span>
                                 @endif
                             </td>
                             <td class="py-3 px-4 whitespace-nowrap">
-                                @if($pinjam->status == 'dipinjam')
+                                @if($pinjam->status_aktual === 'Dipinjam')
                                     <span class="px-2.5 py-1 bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 text-[10px] font-bold rounded-lg uppercase tracking-wider transition-colors">Dipinjam</span>
-                                @elseif($pinjam->status == 'dikembalikan')
+                                @elseif($pinjam->status_aktual === 'Dikembalikan')
                                     <span class="px-2.5 py-1 bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold rounded-lg uppercase tracking-wider transition-colors">Selesai</span>
-                                @elseif($pinjam->status == 'terlambat')
+                                @elseif($pinjam->status_aktual === 'Terlambat')
                                     <span class="px-2.5 py-1 bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400 text-[10px] font-bold rounded-lg uppercase tracking-wider transition-colors">Terlambat</span>
                                 @else
-                                    <span class="px-2.5 py-1 bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-slate-300 text-[10px] font-bold rounded-lg uppercase tracking-wider transition-colors">{{ $pinjam->status }}</span>
+                                    <span class="px-2.5 py-1 bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-slate-300 text-[10px] font-bold rounded-lg uppercase tracking-wider transition-colors">{{ $pinjam->status_aktual }}</span>
                                 @endif
                             </td>
                         </tr>

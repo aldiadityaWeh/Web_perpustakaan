@@ -138,8 +138,11 @@
                                             <div class="min-w-0 flex-1">
                                                 <div class="font-semibold text-gray-800 dark:text-slate-200 flex items-center gap-1.5">
                                                     <span class="truncate">{{ $user->name }}</span>
-                                                    @if(auth()->id() == $user->id)
-                                                        <span class="text-[9px] bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 px-1.5 py-0.5 rounded-full font-bold shrink-0">Admin</span>
+                                                    @if($user->isAdmin())
+                                                        <span class="text-[9px] bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-400 px-1.5 py-0.5 rounded-full font-bold shrink-0">Admin</span>
+                                                    @endif
+                                                    @if(auth()->id() === $user->id)
+                                                        <span class="text-[9px] bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 px-1.5 py-0.5 rounded-full font-bold shrink-0">Anda</span>
                                                     @endif
                                                 </div>
                                                 <div class="text-[11px] text-gray-400 dark:text-slate-500 truncate">{{ $user->email }}</div>
@@ -206,7 +209,7 @@
                     </div>
                     <div>
                         <label class="{{ $labelClass }}">Kata Sandi <span class="text-red-500">*</span></label>
-                        <input type="password" name="password" required placeholder="Minimal 4 karakter" class="{{ $inputClass }} focus:ring-emerald-600">
+                        <input type="password" name="password" autocomplete="new-password" placeholder="Minimal 4 karakter" class="{{ $inputClass }} focus:ring-emerald-600">
                     </div>
                     <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100 dark:border-slate-700">
                         <button type="button" @click="modalTambah = false" class="px-3.5 py-2 rounded-xl text-xs font-bold text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-700 cursor-pointer">Batal</button>
@@ -246,7 +249,7 @@
                     </div>
                     <div>
                         <label class="{{ $labelClass }}">Reset Kata Sandi Baru</label>
-                        <input type="password" name="password" placeholder="Kosongkan jika tidak ingin diubah" class="{{ $inputClass }} focus:ring-amber-500">
+                        <input type="password" name="password" required autocomplete="new-password" placeholder="Kosongkan jika tidak ingin diubah" class="{{ $inputClass }} focus:ring-amber-500">
                         <p class="text-[10px] text-gray-400 dark:text-slate-500 mt-1">Isi minimal 4 karakter untuk mengganti sandi petugas ini.</p>
                     </div>
                     <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100 dark:border-slate-700">

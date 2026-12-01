@@ -21,7 +21,7 @@
             </a>
 
             <!-- HANYA ADMIN YANG BISA MELIHAT TOMBOL EDIT -->
-            @if(auth()->user()->role === 'admin')
+            @if(auth()->user()->isAdmin())
                 <a href="{{ route('buku.edit', $buku->id) }}" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl text-sm font-medium transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900">
                     <i class="ph ph-pencil-simple text-base"></i>
                     Edit Buku
@@ -60,7 +60,7 @@
                 <div class="border-b border-gray-100 dark:border-slate-700 pb-3 transition-colors">
                     <div class="flex flex-wrap items-center gap-2 mb-2">
                         <span class="inline-block px-2.5 py-0.5 bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-400 text-[11px] font-bold rounded-lg uppercase tracking-wider transition-colors border border-purple-200 dark:border-purple-500/30">
-                            Kategori Utama: {{ $buku->kategori }}
+                            Kategori Utama: {{ $buku->kategori }} - {{ $buku->nama_kategori }}
                         </span>
                         <span class="inline-block px-2.5 py-0.5 bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 text-[11px] font-bold font-mono rounded-lg tracking-wider transition-colors border border-blue-200 dark:border-blue-500/30">
                             Kode: {{ $buku->kode_buku ?? '-' }}
@@ -117,7 +117,9 @@
                     </div>
                     <div>
                         <p class="text-xs font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider mb-1">Terakhir Diperbarui</p>
-                        <p class="font-medium text-gray-600 dark:text-slate-400 text-sm">{{ $buku->updated_at->format('d M Y - H:i') }}</p>
+                        <p class="font-medium text-gray-600 dark:text-slate-400 text-sm">
+                            {{ $buku->updated_at ? $buku->updated_at->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d M Y - H:i') . ' WIB' : '-' }}
+                        </p>
                     </div>
                 </div>
 

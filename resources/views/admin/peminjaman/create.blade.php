@@ -20,7 +20,8 @@
             semuaBuku: @js($dataBuku),
             kategoriDipilih: @js(old('kategori_ddc', '')),
             bukuDipilihIds: @js($oldBukuIds),
-        })">
+        })"
+        @submit="submitting = true">
         @csrf
 
         <template x-for="id in bukuDipilihIds" :key="'hidden-' + id">
@@ -136,8 +137,9 @@
 
                 <div class="pt-3 border-t border-gray-100 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-end gap-2.5">
                     <a href="{{ route('peminjaman.index') }}" class="w-full sm:w-auto text-center px-4 py-2 text-sm font-semibold text-gray-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-700">Batal</a>
-                    <button type="submit" :disabled="bukuDipilihIds.length === 0" class="w-full sm:w-auto px-4 py-2 text-sm font-semibold text-white bg-purple-600 rounded-xl hover:bg-purple-700 disabled:bg-gray-300 dark:disabled:bg-slate-700 disabled:text-gray-500 disabled:cursor-not-allowed shadow-sm flex items-center justify-center gap-2 cursor-pointer">
-                        <i class="ph ph-handshake text-base"></i> Proses Peminjaman
+                    <button type="submit" :disabled="bukuDipilihIds.length === 0 || submitting" class="w-full sm:w-auto px-4 py-2 text-sm font-semibold text-white bg-purple-600 rounded-xl hover:bg-purple-700 disabled:bg-gray-300 dark:disabled:bg-slate-700 disabled:text-gray-500 disabled:cursor-not-allowed shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="ph ph-handshake text-base"></i>
+                        <span x-text="submitting ? 'Memproses...' : 'Proses Peminjaman'">Proses Peminjaman</span>
                     </button>
                 </div>
             </div>

@@ -1,5 +1,6 @@
 window.formPeminjaman = (init) => ({
     ...init,
+    submitting: false,
     cariBuku: '',
     daftarKelas: ['1A','1B','1C','2A','2B','2C','3A','3B','3C','4A','4B','4C','5A','5B','5C','6A','6B','6C'],
     kategoriList: [
@@ -10,7 +11,7 @@ window.formPeminjaman = (init) => ({
         { id: '400', nama: '400 - Bahasa' },
         { id: '500', nama: '500 - Sains & Matematika' },
         { id: '600', nama: '600 - Teknologi & Ilmu Terapan' },
-        { id: '700', nama: '700 - Seni, Hiburan & Olahraga' },
+        { id: '700', nama: '700 - Kesenian, Hiburan & Olahraga' },
         { id: '800', nama: '800 - Kesusastraan (Sastra)' },
         { id: '900', nama: '900 - Sejarah & Geografi' },
     ],
@@ -22,13 +23,13 @@ window.formPeminjaman = (init) => ({
         if (!this.kategoriDipilih && !q) return [];
         return this.semuaBuku.filter(b => {
             const okKat = !this.kategoriDipilih || this.kategoriDipilih === 'all' || b.kategori === this.kategoriDipilih;
-            const okCari = !q || [b.judul, b.kode_buku, b.pengarang, b.ddc].some(v => v.toLowerCase().includes(q));
+            const okCari = !q || [b.judul, b.kode_buku, b.pengarang, b.ddc].some(v => String(v ?? '').toLowerCase().includes(q));
             return okKat && okCari;
         });
     },
     get daftarBukuDipilih() {
         return this.bukuDipilihIds
-            .map(id => this.semuaBuku.find(b => b.id === String(id)))
+            .map(id => this.semuaBuku.find(b => String(b.id) === String(id)))
             .filter(Boolean);
     },
     get labelKategoriAktif() {

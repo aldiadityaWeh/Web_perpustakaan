@@ -2,23 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Buku;
 use App\Models\Anggota;
+use App\Models\Buku;
 use App\Models\Peminjaman;
 use App\Models\Pengaturan;
-use Illuminate\Http\Request;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class LaporanController extends Controller
 {
     public function index()
     {
-        // Ambil daftar kelas unik yang ada di tabel anggota untuk dropdown filter
-        $daftarKelas = Anggota::select('kelas')
-            ->whereNotNull('kelas')
+        $daftarKelas = Anggota::whereNotNull('kelas')
             ->where('kelas', '!=', '')
             ->distinct()
-            ->orderBy('kelas', 'asc')
+            ->orderBy('kelas')
             ->pluck('kelas');
 
         return view('admin.laporan.index', compact('daftarKelas'));
@@ -26,30 +24,16 @@ class LaporanController extends Controller
 
     public function peminjaman(Request $request)
     {
-        // 1. Wajibkan isi tanggal dan cegah tanggal terbalik
-        $request->validate([
-            'start_date' => 'required|date',
-            'end_date'   => 'required|date|after_or_equal:start_date',
-        ], [
-            'start_date.required'     => 'Pilih tanggal awal laporan terlebih dahulu.',
-            'end_date.required'       => 'Pilih tanggal akhir laporan terlebih dahulu.',
-            'end_date.after_or_equal' => 'Logika salah: Tanggal akhir tidak boleh lebih mundur dari tanggal awal.',
-        ]);
+        [$start, $end] = $this->validasiRentangTanggal($request);
 
-        // 2. Format tanggal mencakup dari jam 00:00:00 sampai 23:59:59
-        $start = Carbon::parse($request->start_date)->startOfDay();
-        $end   = Carbon::parse($request->end_date)->endOfDay();
-
-        // 3. Tarik data sesuai rentang tanggal
         $peminjaman = Peminjaman::with(['buku', 'anggota'])
             ->whereBetween('tanggal_pinjam', [$start, $end])
             ->latest('tanggal_pinjam')
             ->get();
 
-        $pengaturan = Pengaturan::first() ?? new Pengaturan();
+        $pengaturan = Pengaturan::aktif();
 
-        // 4. JIKA USER MEMILIH FORMAT EXCEL
-        if ($request->has('export') && $request->export == 'excel') {
+        if ($request->input('export') === 'excel') {
             return $this->exportExcelSirkulasi($peminjaman, $request->start_date, $request->end_date, $pengaturan);
         }
 
@@ -58,32 +42,17 @@ class LaporanController extends Controller
 
     public function buku(Request $request)
     {
-        // Validasi opsional: jika mengisi tanggal, pastikan tanggal akhir >= tanggal awal
-        if ($request->filled('start_date') || $request->filled('end_date')) {
-            $request->validate([
-                'start_date' => 'required|date',
-                'end_date'   => 'required|date|after_or_equal:start_date',
-            ], [
-                'start_date.required'     => 'Pilih tanggal awal periode buku terlebih dahulu.',
-                'end_date.required'       => 'Pilih tanggal akhir periode buku terlebih dahulu.',
-                'end_date.after_or_equal' => 'Tanggal akhir tidak boleh lebih mundur dari tanggal awal.',
-            ]);
-        }
-
         $query = Buku::query();
 
-        // Filter berdasarkan periode tanggal buku diinput (created_at) jika diisi
-        if ($request->filled('start_date') && $request->filled('end_date')) {
-            $start = Carbon::parse($request->start_date)->startOfDay();
-            $end   = Carbon::parse($request->end_date)->endOfDay();
+        if ($request->filled('start_date') || $request->filled('end_date')) {
+            [$start, $end] = $this->validasiRentangTanggal($request, 'periode buku');
             $query->whereBetween('created_at', [$start, $end]);
         }
 
-        $buku = $query->latest('id')->get();
-        $pengaturan = Pengaturan::first() ?? new Pengaturan();
+        $buku       = $query->latest('id')->get();
+        $pengaturan = Pengaturan::aktif();
 
-        // JIKA USER MEMILIH FORMAT EXCEL
-        if ($request->has('export') && $request->export == 'excel') {
+        if ($request->input('export') === 'excel') {
             return $this->exportExcelBuku($buku, $pengaturan, $request->start_date, $request->end_date);
         }
 
@@ -92,160 +61,177 @@ class LaporanController extends Controller
 
     public function anggota(Request $request)
     {
-        $query = Anggota::query();
+        $kelasDipilih   = (string) $request->input('kelas', 'all');
+        $adaFilterKelas = ! in_array($kelasDipilih, ['all', 'semua', ''], true);
 
-        // Filter berdasarkan kelas jika dipilih dan bukan 'all' / 'semua'
-        $kelasDipilih = $request->input('kelas', 'all');
-        if ($kelasDipilih !== 'all' && $kelasDipilih !== 'semua' && $kelasDipilih !== '') {
-            $query->where('kelas', $kelasDipilih);
-        }
+        $anggota = Anggota::query()
+            ->when($adaFilterKelas, fn ($q) => $q->where('kelas', $kelasDipilih))
+            ->orderBy('kelas')
+            ->orderBy('nama_lengkap')
+            ->get();
 
-        $anggota = $query->orderBy('kelas', 'asc')->orderBy('nama_lengkap', 'asc')->get();
-        $pengaturan = Pengaturan::first() ?? new Pengaturan();
+        $pengaturan = Pengaturan::aktif();
 
-        // JIKA USER MEMILIH FORMAT EXCEL
-        if ($request->has('export') && $request->export == 'excel') {
+        if ($request->input('export') === 'excel') {
             return $this->exportExcelAnggota($anggota, $pengaturan, $kelasDipilih);
         }
 
         return view('admin.laporan.cetak-anggota', compact('anggota', 'pengaturan', 'request', 'kelasDipilih'));
     }
 
-    // --- FUNGSI PRIVAT UNTUK PROSES EXCEL (.XLS) ---
-
-    private function exportExcelSirkulasi($peminjaman, $startDate, $endDate, $pengaturan)
+    private function validasiRentangTanggal(Request $request, string $konteks = 'laporan'): array
     {
-        $filename = "Laporan_Sirkulasi_{$startDate}_sampai_{$endDate}.xls";
-        $namaSekolah = e($pengaturan->nama_sekolah ?? 'SDN 6 Ciseureuh');
+        $request->validate([
+            'start_date' => 'required|date',
+            'end_date'   => 'required|date|after_or_equal:start_date',
+        ], [
+            'start_date.required'     => "Pilih tanggal awal {$konteks} terlebih dahulu.",
+            'end_date.required'       => "Pilih tanggal akhir {$konteks} terlebih dahulu.",
+            'end_date.after_or_equal' => 'Tanggal akhir tidak boleh lebih mundur dari tanggal awal.',
+        ]);
 
-        return response()->streamDownload(function () use ($peminjaman, $startDate, $endDate, $namaSekolah) {
+        return [
+            Carbon::parse($request->start_date)->startOfDay(),
+            Carbon::parse($request->end_date)->endOfDay(),
+        ];
+    }
+
+    private function streamExcel(string $filename, string $judul, array $subjudul, array $kolom, callable $renderIsi)
+    {
+        $colspan = count($kolom);
+
+        return response()->streamDownload(function () use ($judul, $subjudul, $kolom, $colspan, $renderIsi) {
             echo '<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />';
             echo "<table border='1'>";
-            echo "<tr><th colspan='7' style='font-size:16px; font-weight:bold;'>REKAP LAPORAN SIRKULASI PEMINJAMAN</th></tr>";
-            echo "<tr><th colspan='7'>Instansi: {$namaSekolah}</th></tr>";
-            echo "<tr><th colspan='7'>Periode: {$startDate} s/d {$endDate}</th></tr>";
-            echo "<tr><td colspan='7'></td></tr>";
-            echo "<tr style='background-color:#f2f2f2; font-weight:bold;'>";
-            echo "<th>No</th><th>Tanggal Pinjam</th><th>Nama Siswa</th><th>NIS</th><th>Judul Buku</th><th>Status</th><th>Denda (Rp)</th>";
-            echo "</tr>";
+            echo "<tr><th colspan='{$colspan}' style='font-size:16px; font-weight:bold;'>" . e($judul) . '</th></tr>';
 
-            $totalDendaKeseluruhan = 0;
-
-            foreach ($peminjaman as $index => $item) {
-                $denda = (int) ($item->denda ?? 0);
-                $totalDendaKeseluruhan += $denda;
-                $tglPinjam = Carbon::parse($item->tanggal_pinjam)->format('d-m-Y');
-
-                echo "<tr>";
-                echo "<td style='text-align:center;'>" . ($index + 1) . "</td>";
-                echo "<td style='text-align:center;'>" . $tglPinjam . "</td>";
-                echo "<td>" . e($item->anggota->nama_lengkap ?? '-') . "</td>";
-                echo "<td>'" . e($item->anggota->nis ?? '-') . "</td>";
-                echo "<td>" . e($item->buku->judul ?? '-') . "</td>";
-                echo "<td style='text-align:center;'>" . ucfirst(e($item->status)) . "</td>";
-                echo "<td style='text-align:right;'>" . number_format($denda, 0, ',', '.') . "</td>";
-                echo "</tr>";
+            foreach ($subjudul as $baris) {
+                echo "<tr><th colspan='{$colspan}'>" . e($baris) . '</th></tr>';
             }
 
-            echo "<tr style='background-color:#e6e6e6; font-weight:bold;'>";
-            echo "<td colspan='6' style='text-align:right;'>TOTAL KESELURUHAN DENDA:</td>";
-            echo "<td style='text-align:right;'>Rp " . number_format($totalDendaKeseluruhan, 0, ',', '.') . "</td>";
-            echo "</tr>";
+            echo "<tr><td colspan='{$colspan}'></td></tr>";
+            echo "<tr style='background-color:#f2f2f2; font-weight:bold;'>";
+            foreach ($kolom as $header) {
+                echo '<th>' . e($header) . '</th>';
+            }
+            echo '</tr>';
 
-            echo "</table>";
+            $renderIsi();
+
+            echo '</table>';
         }, $filename, [
             'Content-Type' => 'application/vnd.ms-excel',
         ]);
     }
 
-    private function exportExcelBuku($buku, $pengaturan, $startDate = null, $endDate = null)
+    private function exportExcelSirkulasi($peminjaman, string $startDate, string $endDate, Pengaturan $pengaturan)
     {
-        $periodeFile = ($startDate && $endDate) ? "{$startDate}_sd_{$endDate}" : date('Y-m-d');
-        $filename = "Laporan_Stok_Buku_{$periodeFile}.xls";
-        $namaSekolah = e($pengaturan->nama_sekolah ?? 'SDN 6 Ciseureuh');
-        $judulPeriode = ($startDate && $endDate)
-            ? "Laporan Stok Buku Periode " . Carbon::parse($startDate)->format('d/m/Y') . " - " . Carbon::parse($endDate)->format('d/m/Y')
-            : "Laporan Stok Buku (Semua Periode)";
+        $namaSekolah = $pengaturan->nama_sekolah ?? 'SDN 6 Ciseureuh';
 
-        return response()->streamDownload(function () use ($buku, $namaSekolah, $judulPeriode) {
-            echo '<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />';
-            echo "<table border='1'>";
-            echo "<tr><th colspan='9' style='font-size:15px; font-weight:bold;'>{$judulPeriode}</th></tr>";
-            echo "<tr><th colspan='9'>Instansi: {$namaSekolah}</th></tr>";
-            echo "<tr><td colspan='9'></td></tr>";
-            echo "<tr style='background-color:#f2f2f2; font-weight:bold;'>";
-            echo "<th>Kode Buku</th><th>ISBN</th><th>Judul Buku</th><th>Katalog</th><th>Pengarang</th><th>Penerbit</th><th>Tanggal Penerimaan</th><th>Jumlah Buku</th><th>Keterangan</th>";
-            echo "</tr>";
+        return $this->streamExcel(
+            "Laporan_Sirkulasi_{$startDate}_sampai_{$endDate}.xls",
+            'REKAP LAPORAN SIRKULASI PEMINJAMAN',
+            ["Instansi: {$namaSekolah}", "Periode: {$startDate} s/d {$endDate}"],
+            ['No', 'Tanggal Pinjam', 'Nama Siswa', 'NIS', 'Judul Buku', 'Status', 'Denda (Rp)'],
+            function () use ($peminjaman) {
+                $totalDenda = 0;
 
-            $totalStok = 0;
+                foreach ($peminjaman as $index => $item) {
+                    $denda       = (int) ($item->denda ?? 0);
+                    $totalDenda += $denda;
+                    $tglPinjam   = Carbon::parse($item->tanggal_pinjam)->format('d-m-Y');
 
-            foreach ($buku as $item) {
-                $totalStok += (int) $item->stok;
-                $kodeBuku = $item->kode_buku ?: '-';
-                $tglInput = $item->created_at ? Carbon::parse($item->created_at)->format('d/m/Y') : '-';
-                $ket = $item->rak ?: '-';
+                    echo '<tr>';
+                    echo "<td style='text-align:center;'>" . ($index + 1) . '</td>';
+                    echo "<td style='text-align:center;'>{$tglPinjam}</td>";
+                    echo '<td>' . e($item->anggota->nama_lengkap ?? '-') . '</td>';
+                    echo "<td>'" . e($item->anggota->nis ?? '-') . '</td>';
+                    echo '<td>' . e($item->buku->judul ?? '-') . '</td>';
+                    echo "<td style='text-align:center;'>" . ucfirst(e($item->status)) . '</td>';
+                    echo "<td style='text-align:right;'>" . number_format($denda, 0, ',', '.') . '</td>';
+                    echo '</tr>';
+                }
 
-                echo "<tr>";
-                echo "<td style=\"text-align:center; mso-number-format:'\@';\">" . e($kodeBuku) . "</td>";
-                echo "<td style='text-align:center;'>'" . e($item->isbn ?? '-') . "</td>";
-                echo "<td style='text-align:center;'>" . e($item->judul) . "</td>";
-                echo "<td style='text-align:center;'>" . e($item->kategori ?? '-') . "</td>";
-                echo "<td style='text-align:center;'>" . e($item->pengarang ?? '-') . "</td>";
-                echo "<td style='text-align:center;'>" . e($item->penerbit ?? '-') . "</td>";
-                echo "<td style='text-align:center;'>" . $tglInput . "</td>";
-                echo "<td style='text-align:center;'>" . (int) $item->stok . "</td>";
-                echo "<td style='text-align:center;'>" . e($ket) . "</td>";
-                echo "</tr>";
+                echo "<tr style='background-color:#e6e6e6; font-weight:bold;'>";
+                echo "<td colspan='6' style='text-align:right;'>TOTAL KESELURUHAN DENDA:</td>";
+                echo "<td style='text-align:right;'>Rp " . number_format($totalDenda, 0, ',', '.') . '</td>';
+                echo '</tr>';
             }
-
-            echo "<tr style='background-color:#e6e6e6; font-weight:bold;'>";
-            echo "<td colspan='7' style='text-align:right;'>Total Jumlah Buku:</td>";
-            echo "<td style='text-align:center;'>" . number_format($totalStok, 0, ',', '.') . "</td>";
-            echo "<td style='text-align:center;'>-</td>";
-            echo "</tr>";
-
-            echo "</table>";
-        }, $filename, [
-            'Content-Type' => 'application/vnd.ms-excel',
-        ]);
+        );
     }
-    private function exportExcelAnggota($anggota, $pengaturan, $kelasDipilih = 'all')
+
+    private function exportExcelBuku($buku, Pengaturan $pengaturan, ?string $startDate = null, ?string $endDate = null)
     {
-        $suffixKelas = ($kelasDipilih !== 'all' && $kelasDipilih !== 'semua' && $kelasDipilih !== '') ? "Kelas_" . str_replace(' ', '_', $kelasDipilih) : "Semua_Kelas";
-        $filename = "Data_Anggota_{$suffixKelas}_" . date('Y-m-d') . ".xls";
-        $namaSekolah = e($pengaturan->nama_sekolah ?? 'SDN 6 Ciseureuh');
-        $labelKelas = ($kelasDipilih !== 'all' && $kelasDipilih !== 'semua' && $kelasDipilih !== '') ? "Kelas {$kelasDipilih}" : "Semua Kelas";
+        $adaPeriode   = $startDate && $endDate;
+        $periodeFile  = $adaPeriode ? "{$startDate}_sd_{$endDate}" : date('Y-m-d');
+        $namaSekolah  = $pengaturan->nama_sekolah ?? 'SDN 6 Ciseureuh';
+        $judulPeriode = $adaPeriode
+            ? 'Laporan Stok Buku Periode ' . Carbon::parse($startDate)->format('d/m/Y') . ' - ' . Carbon::parse($endDate)->format('d/m/Y')
+            : 'Laporan Stok Buku (Semua Periode)';
 
-        return response()->streamDownload(function () use ($anggota, $namaSekolah, $labelKelas) {
-            echo '<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />';
-            echo "<table border='1'>";
-            echo "<tr><th colspan='6' style='font-size:16px; font-weight:bold;'>LAPORAN DATA ANGGOTA PERPUSTAKAAN</th></tr>";
-            echo "<tr><th colspan='6'>Instansi: {$namaSekolah}</th></tr>";
-            echo "<tr><th colspan='6'>Filter Kelas: {$labelKelas}</th></tr>";
-            echo "<tr><td colspan='6'></td></tr>";
-            echo "<tr style='background-color:#f2f2f2; font-weight:bold;'>";
-            echo "<th>No</th><th>Nama Lengkap</th><th>NIS</th><th>Kelas</th><th>Jenis Kelamin</th><th>Status</th>";
-            echo "</tr>";
+        return $this->streamExcel(
+            "Laporan_Stok_Buku_{$periodeFile}.xls",
+            $judulPeriode,
+            ["Instansi: {$namaSekolah}"],
+            ['Kode Buku', 'ISBN', 'Judul Buku', 'Katalog', 'Pengarang', 'Penerbit', 'Tanggal Penerimaan', 'Jumlah Buku', 'Keterangan'],
+            function () use ($buku) {
+                $totalStok = 0;
 
-            foreach ($anggota as $index => $item) {
-                echo "<tr>";
-                echo "<td style='text-align:center;'>" . ($index + 1) . "</td>";
-                echo "<td>" . e($item->nama_lengkap) . "</td>";
-                echo "<td>'" . e($item->nis) . "</td>";
-                echo "<td style='text-align:center;'>" . e($item->kelas) . "</td>";
-                echo "<td style='text-align:center;'>" . e($item->jenis_kelamin) . "</td>";
-                echo "<td style='text-align:center;'>" . ucfirst(e($item->status)) . "</td>";
-                echo "</tr>";
+                foreach ($buku as $item) {
+                    $totalStok += (int) $item->stok;
+                    $tglInput   = $item->created_at ? Carbon::parse($item->created_at)->format('d/m/Y') : '-';
+
+                    echo '<tr>';
+                    echo "<td style=\"text-align:center; mso-number-format:'\@';\">" . e($item->kode_buku ?: '-') . '</td>';
+                    echo "<td style='text-align:center;'>'" . e($item->isbn ?? '-') . '</td>';
+                    echo "<td style='text-align:center;'>" . e($item->judul) . '</td>';
+                    echo "<td style='text-align:center;'>" . e($item->kategori ?? '-') . '</td>';
+                    echo "<td style='text-align:center;'>" . e($item->pengarang ?? '-') . '</td>';
+                    echo "<td style='text-align:center;'>" . e($item->penerbit ?? '-') . '</td>';
+                    echo "<td style='text-align:center;'>{$tglInput}</td>";
+                    echo "<td style='text-align:center;'>" . (int) $item->stok . '</td>';
+                    echo "<td style='text-align:center;'>" . e($item->rak ?: '-') . '</td>';
+                    echo '</tr>';
+                }
+
+                echo "<tr style='background-color:#e6e6e6; font-weight:bold;'>";
+                echo "<td colspan='7' style='text-align:right;'>Total Jumlah Buku:</td>";
+                echo "<td style='text-align:center;'>" . number_format($totalStok, 0, ',', '.') . '</td>';
+                echo "<td style='text-align:center;'>-</td>";
+                echo '</tr>';
             }
+        );
+    }
 
-            echo "<tr style='background-color:#e6e6e6; font-weight:bold;'>";
-            echo "<td colspan='5' style='text-align:right;'>TOTAL ANGGOTA TERDAFTAR:</td>";
-            echo "<td style='text-align:center;'>" . $anggota->count() . " Siswa</td>";
-            echo "</tr>";
+    private function exportExcelAnggota($anggota, Pengaturan $pengaturan, string $kelasDipilih = 'all')
+    {
+        $adaFilter   = ! in_array($kelasDipilih, ['all', 'semua', ''], true);
+        $suffixKelas = $adaFilter ? 'Kelas_' . str_replace(' ', '_', $kelasDipilih) : 'Semua_Kelas';
+        $labelKelas  = $adaFilter ? "Kelas {$kelasDipilih}" : 'Semua Kelas';
+        $namaSekolah = $pengaturan->nama_sekolah ?? 'SDN 6 Ciseureuh';
 
-            echo "</table>";
-        }, $filename, [
-            'Content-Type' => 'application/vnd.ms-excel',
-        ]);
+        return $this->streamExcel(
+            "Data_Anggota_{$suffixKelas}_" . date('Y-m-d') . '.xls',
+            'LAPORAN DATA ANGGOTA PERPUSTAKAAN',
+            ["Instansi: {$namaSekolah}", "Filter Kelas: {$labelKelas}"],
+            ['No', 'Nama Lengkap', 'NIS', 'Kelas', 'Jenis Kelamin', 'Status'],
+            function () use ($anggota) {
+                foreach ($anggota as $index => $item) {
+                    echo '<tr>';
+                    echo "<td style='text-align:center;'>" . ($index + 1) . '</td>';
+                    echo '<td>' . e($item->nama_lengkap) . '</td>';
+                    echo "<td>'" . e($item->nis) . '</td>';
+                    echo "<td style='text-align:center;'>" . e($item->kelas) . '</td>';
+                    echo "<td style='text-align:center;'>" . e($item->jenis_kelamin) . '</td>';
+                    echo "<td style='text-align:center;'>" . ucfirst(e($item->status)) . '</td>';
+                    echo '</tr>';
+                }
+
+                echo "<tr style='background-color:#e6e6e6; font-weight:bold;'>";
+                echo "<td colspan='5' style='text-align:right;'>TOTAL ANGGOTA TERDAFTAR:</td>";
+                echo "<td style='text-align:center;'>" . $anggota->count() . ' Siswa</td>';
+                echo '</tr>';
+            }
+        );
     }
 }

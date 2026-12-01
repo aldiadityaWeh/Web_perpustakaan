@@ -1,12 +1,18 @@
 <!DOCTYPE html>
+@php
+    $pengaturanData = $pengaturan ?? \App\Models\Pengaturan::aktif();
+    $namaSekolah    = $pengaturanData?->nama_sekolah ?: 'SDN 6 Ciseureuh Purwakarta';
+    $tahunSekarang  = now('Asia/Jakarta')->year;
+@endphp
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk - Sistem Perpustakaan SDN 6 Ciseureuh</title>
+    <title>Masuk - Sistem Perpustakaan {{ $namaSekolah }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak] { display: none !important; }</style>
 </head>
 <body class="relative flex items-center justify-center min-h-screen p-4 overflow-hidden font-sans text-gray-800 bg-center bg-no-repeat bg-cover"
       style="background-image: url('{{ asset('images/anak-anak.jpg') }}');">
@@ -20,13 +26,15 @@
 
             <div class="mb-5 text-center">
                 <div class="flex items-center justify-center w-16 h-16 p-1.5 mx-auto mb-3 overflow-hidden bg-white border border-gray-100 shadow-md rounded-2xl">
-                    <img src="{{ asset('images/sd.png') }}" alt="Logo SDN 6 Ciseureuh" class="object-contain w-full h-full">
+                    <img src="{{ asset('images/sd.png') }}" alt="Logo {{ $namaSekolah }}" class="object-contain w-full h-full">
                 </div>
                 <h1 class="text-xl font-black tracking-tight text-gray-900">Perpustakaan Digital</h1>
-                <p class="mt-1 text-xs font-bold text-blue-600">SDN 6 Ciseureuh Purwakarta</p>
+                <p class="mt-1 text-xs font-bold text-blue-600">{{ $namaSekolah }}</p>
             </div>
 
-            <form action="{{ route('login.process') }}" method="POST" class="flex flex-col gap-3.5">
+            <form action="{{ route('login.process') }}" method="POST"
+                  x-data="{ submitting: false }" @submit="submitting = true"
+                  class="flex flex-col gap-3.5">
                 @csrf
 
                 <div>
@@ -64,21 +72,23 @@
                         <input :type="show ? 'text' : 'password'" name="password" id="password" autocomplete="current-password" required placeholder="Password"
                                readonly onfocus="this.removeAttribute('readonly'); document.getElementById('email').removeAttribute('readonly');"
                                class="w-full py-2.5 pl-10 pr-10 text-sm transition-all border border-gray-300 outline-none rounded-xl bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                        <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-gray-400 transition-colors hover:text-blue-600 focus:outline-none">
+                        <button type="button" @click="show = !show" aria-label="Tampilkan atau sembunyikan kata sandi"
+                                class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-gray-400 transition-colors hover:text-blue-600 focus:outline-none cursor-pointer">
                             <i class="text-lg" :class="show ? 'ph ph-eye-slash' : 'ph ph-eye'"></i>
                         </button>
                     </div>
                 </div>
 
-                <button type="submit" class="flex items-center justify-center w-full gap-2 py-2.5 mt-2 text-sm font-bold text-white transition-all bg-blue-600 shadow-md rounded-xl hover:bg-blue-700 active:bg-blue-800 shadow-blue-200">
-                    Masuk
+                <button type="submit" :disabled="submitting"
+                        class="flex items-center justify-center w-full gap-2 py-2.5 mt-2 text-sm font-bold text-white transition-all bg-blue-600 shadow-md rounded-xl hover:bg-blue-700 active:bg-blue-800 disabled:opacity-60 disabled:cursor-not-allowed shadow-blue-200 cursor-pointer">
+                    <span x-text="submitting ? 'Memproses...' : 'Masuk'">Masuk</span>
                 </button>
             </form>
 
             <p class="mt-5 text-[11px] font-semibold text-center text-gray-500">
-                &copy; {{ date('Y') }} UPTD SDN 6 Ciseureuh
+                &copy; {{ $tahunSekarang }} {{ $namaSekolah }}
             </p>
         </div>
     </div>
 </body>
-</html> 
+</html>

@@ -23,29 +23,34 @@
         @media print {
             @page { margin: 1cm; }
             .no-print { display: none; }
+            thead { display: table-header-group; }
+            tfoot { display: table-row-group; }
+            tr { page-break-inside: avoid; }
         }
     </style>
 </head>
 <body onload="window.print()">
 
+    @php
+        $pengaturanData = $pengaturan ?? \App\Models\Pengaturan::aktif();
+        $tanggalCetak   = now('Asia/Jakarta')->locale('id')->translatedFormat('d F Y');
+        $klsFilter      = $kelasDipilih ?? request('kelas', 'all');
+        $labelKelas     = ($klsFilter !== 'all' && $klsFilter !== 'semua' && $klsFilter !== '')
+            ? 'KELAS ' . strtoupper($klsFilter)
+            : 'SEMUA KELAS';
+    @endphp
+
     <!-- KOP SURAT DINAMIS -->
     <div class="kop-surat">
-        <h1>{{ strtoupper($pengaturan->nama_sekolah ?? 'SEKOLAH') }}</h1>
+        <h1>{{ strtoupper($pengaturanData->nama_sekolah ?? 'SEKOLAH') }}</h1>
         <p>PERPUSTAKAAN SEKOLAH</p>
-        <p>{{ $pengaturan->alamat_sekolah ?? 'Alamat Belum Diatur' }}</p>
+        <p>{{ $pengaturanData->alamat_sekolah ?? 'Alamat Belum Diatur' }}</p>
     </div>
-
-    @php
-        $klsFilter = $kelasDipilih ?? request('kelas', 'all');
-        $labelKelas = ($klsFilter !== 'all' && $klsFilter !== 'semua' && $klsFilter !== '')
-            ? 'KELAS ' . strtoupper($klsFilter)
-            : 'SEMUA KELAS (ALL)';
-    @endphp
 
     <div class="judul-laporan">
         LAPORAN DAFTAR ANGGOTA PERPUSTAKAAN ({{ $labelKelas }})<br>
         <span style="font-size: 12px; font-weight: normal; text-transform: none;">
-            Dicetak pada: {{ \Carbon\Carbon::now()->translatedFormat('d F Y') }}
+            Dicetak pada: {{ $tanggalCetak }}
         </span>
     </div>
 
@@ -61,20 +66,16 @@
             </tr>
         </thead>
         <tbody>
-            @forelse($anggota as $index => $siswa)
+            @forelse($anggota as $siswa)
                 <tr>
-                    <td class="text-center">{{ $index + 1 }}</td>
+                    <td class="text-center">{{ $loop->iteration }}</td>
                     <td class="text-center">{{ $siswa->nis }}</td>
                     <td>{{ $siswa->nama_lengkap }}</td>
-                    <td class="text-center">{{ $siswa->kelas ?? '-' }}</td>
-                    <td class="text-center">{{ $siswa->jenis_kelamin ?? '-' }}</td>
+                    <td class="text-center">{{ $siswa->kelas ?: '-' }}</td>
+                    <td class="text-center">{{ strtoupper($siswa->jenis_kelamin ?: '-') }}</td>
                     <td class="text-center">
-                        {{ $siswa->tempat_lahir ?? '-' }},
-                        @if($siswa->tanggal_lahir)
-                            {{ \Carbon\Carbon::parse($siswa->tanggal_lahir)->format('d-m-Y') }}
-                        @else
-                            -
-                        @endif
+                        {{ $siswa->tempat_lahir ?: '-' }},
+                        {{ $siswa->tanggal_lahir ? \Carbon\Carbon::parse($siswa->tanggal_lahir)->format('d-m-Y') : '-' }}
                     </td>
                 </tr>
             @empty
@@ -86,12 +87,12 @@
             @endforelse
         </tbody>
         @if(count($anggota) > 0)
-        <tfoot>
-            <tr>
-                <th colspan="5" style="text-align: right; background-color: #f9f9f9;">Total Anggota Terdaftar:</th>
-                <th class="text-center" style="background-color: #f9f9f9;">{{ count($anggota) }} Siswa</th>
-            </tr>
-        </tfoot>
+            <tfoot>
+                <tr>
+                    <th colspan="5" style="text-align: right; background-color: #f9f9f9;">Total Anggota Terdaftar:</th>
+                    <th class="text-center" style="background-color: #f9f9f9;">{{ count($anggota) }} Siswa</th>
+                </tr>
+            </tfoot>
         @endif
     </table>
 
@@ -102,17 +103,17 @@
             <p>Mengetahui,</p>
             <p>Kepala Perpustakaan</p>
             <div class="ttd-space"></div>
-            <p style="font-weight: bold; text-decoration: underline;">{{ $pengaturan->kepala_perpustakaan ?? 'Nama Kepala Perpus' }}</p>
-            <p>NIP. {{ $pengaturan->nip_kepala ?? '-' }}</p>
+            <p style="font-weight: bold; text-decoration: underline;">{{ $pengaturanData->kepala_perpustakaan ?? 'Nama Kepala Perpus' }}</p>
+            <p>NIP. {{ $pengaturanData->nip_kepala ?? '-' }}</p>
         </div>
 
         <!-- Kolom Kanan: Kepala Sekolah -->
         <div class="ttd-column">
-            <p>Purwakarta, {{ \Carbon\Carbon::now()->translatedFormat('d F Y') }}</p>
+            <p>Purwakarta, {{ $tanggalCetak }}</p>
             <p>Kepala Sekolah</p>
             <div class="ttd-space"></div>
-            <p style="font-weight: bold; text-decoration: underline;">{{ $pengaturan->kepala_sekolah ?? 'Nama Kepala Sekolah' }}</p>
-            <p>NIP. {{ $pengaturan->nip_kepala_sekolah ?? '-' }}</p>
+            <p style="font-weight: bold; text-decoration: underline;">{{ $pengaturanData->kepala_sekolah ?? 'Nama Kepala Sekolah' }}</p>
+            <p>NIP. {{ $pengaturanData->nip_kepala_sekolah ?? '-' }}</p>
         </div>
     </div>
 

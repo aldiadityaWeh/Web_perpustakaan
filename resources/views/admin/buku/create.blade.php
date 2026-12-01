@@ -47,7 +47,7 @@
                     <!-- Baris 2: ISBN, Pengarang, Penerbit -->
                     <div>
                         <label for="isbn" class="block text-sm font-semibold text-gray-700 dark:text-slate-300 mb-1.5">ISBN <span class="text-red-500">*</span></label>
-                        <input type="text" id="isbn" name="isbn" value="{{ old('isbn', $buku->isbn ?? '') }}" minlength="5" maxlength="15" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="ISBN" class="w-full px-3.5 py-2 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 font-mono" required>
+                        <input type="text" id="isbn" name="isbn" value="{{ old('isbn') }}" minlength="5" maxlength="15" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="ISBN" class="w-full px-3.5 py-2 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 font-mono" required>
                     </div>
 
                     <div>
@@ -66,23 +66,9 @@
                         <div class="relative">
                             <select id="kategori" name="kategori" class="appearance-none w-full px-3.5 py-2 border border-gray-300 dark:border-slate-600 bg-gray-50 dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none transition-colors text-sm text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 cursor-pointer" required>
                                 <option value="" disabled class="bg-gray-200 dark:bg-slate-700 text-gray-500 font-semibold" {{ old('kategori') ? '' : 'selected' }}>Pilih Klasifikasi Buku</option>
-                                @php
-                                    $kategoris = [
-                                        '000' => '000 - Komputer, Informasi & Referensi',
-                                        '100' => '100 - Filsafat & Psikologi',
-                                        '200' => '200 - Agama',
-                                        '300' => '300 - Ilmu Sosial',
-                                        '400' => '400 - Bahasa',
-                                        '500' => '500 - Sains & Matematika',
-                                        '600' => '600 - Teknologi & Ilmu Terapan',
-                                        '700' => '700 - Kesenian, Hiburan & Olahraga',
-                                        '800' => '800 - Kesusastraan (Sastra)',
-                                        '900' => '900 - Sejarah & Geografi',
-                                    ];
-                                @endphp
-                                @foreach($kategoris as $value => $label)
+                                @foreach(\App\Models\Buku::KATEGORI_DDC as $value => $label)
                                     <option value="{{ $value }}" class="bg-gray-50 dark:bg-slate-800 text-gray-700 dark:text-slate-200" {{ old('kategori') == $value ? 'selected' : '' }}>
-                                        {{ $label }}
+                                        {{ $value }} - {{ $label }}
                                     </option>
                                 @endforeach
                             </select>

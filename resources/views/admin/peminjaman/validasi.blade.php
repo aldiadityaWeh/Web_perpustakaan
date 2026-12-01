@@ -68,8 +68,18 @@
             </div>
 
             <!-- Form Validasi -->
-            <form action="{{ route('peminjaman.prosesValidasi', $peminjaman->id) }}" method="POST" class="p-4 sm:px-5 sm:py-4 space-y-3.5" x-data="{ kondisi: 'Normal', submitting: false }" @submit="submitting = true">
+            <form action="{{ route('peminjaman.prosesValidasi', $peminjaman->id) }}" method="POST" class="p-4 sm:px-5 sm:py-4 space-y-3.5" x-data="{ kondisi: '{{ old('kondisi_buku', 'Normal') }}', submitting: false }" @submit="submitting = true">
                 @csrf
+
+                @if ($errors->any())
+                    <div class="p-3 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-xl text-red-600 dark:text-red-400 text-xs">
+                        <ul class="list-disc pl-5">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <!-- Input Total Denda -->
@@ -82,7 +92,7 @@
                             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                                 <span class="text-gray-500 dark:text-slate-400 font-bold text-sm">Rp</span>
                             </div>
-                            <input type="number" name="denda" value="{{ $peminjaman->denda_berjalan ?? 0 }}" required min="0"
+                            <input type="number" name="denda" value="{{ old('denda', $peminjaman->denda_berjalan ?? 0) }}" required min="0"
                                 class="pl-11 w-full px-3.5 py-2 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-600 rounded-xl focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-purple-600 focus:border-purple-600 outline-none transition-colors font-bold text-gray-900 dark:text-slate-100 text-base">
                         </div>
                     </div>

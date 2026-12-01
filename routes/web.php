@@ -43,7 +43,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/admin/profil', [ProfilController::class, 'index'])->name('profil.index');
     Route::put('/admin/profil', [ProfilController::class, 'update'])->name('profil.update');
-    
+
     // --- RUTE CREATE DILETAKKAN DI ATAS SEBELUM PARAMETER DINAMIS ---
     Route::get('/admin/buku/create', [BukuController::class, 'create'])->name('buku.create');
     Route::post('/admin/buku', [BukuController::class, 'store'])->name('buku.store');

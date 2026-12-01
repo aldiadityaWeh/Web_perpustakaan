@@ -1,14 +1,5 @@
 <x-admin-layout>
     <x-slot:title>Data Buku - Sistem Perpustakaan</x-slot:title>
-
-    @php
-        $kategoriLabel = [
-            '000' => 'Komputer & Informasi', '100' => 'Filsafat & Psikologi', '200' => 'Agama',
-            '300' => 'Ilmu Sosial', '400' => 'Bahasa', '500' => 'Sains & Matematika',
-            '600' => 'Teknologi Terapan', '700' => 'Seni & Olahraga', '800' => 'Kesusastraan', '900' => 'Sejarah & Geografi',
-        ];
-    @endphp
-
     <div x-data="{ modalCetak: false, modalDetail: false, modalHapus: false, detail: {}, hapusUrl: '' }"
          class="flex flex-col flex-1 space-y-4">
 
@@ -31,7 +22,7 @@
                     <i class="ph ph-printer text-lg"></i> Cetak Label
                 </button>
 
-                @if(auth()->user()->role === 'admin')
+                @if(auth()->user()->isAdmin())
                     <a href="{{ route('buku.create') }}"
                        class="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow-sm">
                         <i class="ph ph-plus text-lg"></i> Tambah Buku
@@ -122,7 +113,7 @@
 
                                 <td class="py-3.5 px-5">
                                     <span class="px-2.5 py-1 bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-slate-300 text-[11px] font-bold rounded-md whitespace-nowrap border border-gray-200 dark:border-slate-600">
-                                        {{ $kategoriLabel[$buku->kategori] ?? ucfirst($buku->kategori) }}
+                                       {{ $buku->nama_kategori }}
                                     </span>
                                 </td>
 
@@ -136,7 +127,7 @@
                                             <i class="ph ph-eye text-lg"></i>
                                         </a>
 
-                                        @if(auth()->user()->role === 'admin')
+                                        @if(auth()->user()->isAdmin())
                                             <div class="w-px h-4 bg-gray-200 dark:bg-slate-700"></div>
                                             <a href="{{ route('buku.edit', $buku->id) }}" class="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg" title="Edit">
                                                 <i class="ph ph-pencil-simple text-lg"></i>
@@ -180,7 +171,7 @@
                     <select name="kategori" required class="w-full text-sm text-gray-700 dark:text-slate-200 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-600 rounded-lg px-3 py-2.5 mb-5 outline-none focus:border-purple-600 cursor-pointer">
                         <option value="" disabled selected>-- Pilih Kategori --</option>
                         @forelse($kategoriTersedia ?? [] as $kategori)
-                            <option value="{{ $kategori }}">{{ isset($kategoriLabel[$kategori]) ? $kategori . ' - ' . $kategoriLabel[$kategori] : 'Kategori ' . $kategori }}</option>
+                            <option value="{{ $kategori }}">{{ isset(\App\Models\Buku::KATEGORI_DDC[$kategori]) ? $kategori . ' - ' . \App\Models\Buku::KATEGORI_DDC[$kategori] : 'Kategori ' . $kategori }}</option>
                         @empty
                             <option value="" disabled>Belum ada buku di database</option>
                         @endforelse

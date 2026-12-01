@@ -66,9 +66,9 @@
                     <tbody class="bg-white dark:bg-slate-800 divide-y divide-gray-50 dark:divide-slate-700/50 text-sm">
                         @forelse($transaksis as $trx)
                             @php
-                                $nomorUrut = $loop->iteration + ($transaksis->currentPage() - 1) * $transaksis->perPage();
+                                $nomorUrut = $transaksis->firstItem() + $loop->index;
                                 $kodeTrx   = 'TRX-' . str_pad($trx->id, 4, '0', STR_PAD_LEFT);
-                                $waktu     = \Carbon\Carbon::parse($trx->updated_at);
+                                $waktu = $trx->updated_at ? \Carbon\Carbon::parse($trx->updated_at)->timezone('Asia/Jakarta')->locale('id') : null;
                                 $sebab     = filled($trx->catatan) ? $trx->catatan : 'Terlambat';
                             @endphp
 
@@ -83,8 +83,10 @@
                                     <span class="inline-block px-2 py-0.5 bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-500/20 rounded text-[10px] font-mono font-bold mb-0.5">
                                         {{ $kodeTrx }}
                                     </span>
-                                    <span class="font-semibold block text-xs">{{ $waktu->format('d M Y') }}</span>
-                                    <span class="text-[10px] text-gray-400 dark:text-slate-500">{{ $waktu->format('H:i') }} WIB</span>
+                                    <span class="font-semibold block text-xs">{{ $waktu ? $waktu->translatedFormat('d M Y') : '-' }}</span>
+                                    @if($waktu)
+                                        <span class="text-[10px] text-gray-400 dark:text-slate-500">{{ $waktu->format('H:i') }} WIB</span>
+                                    @endif
                                 </td>
 
                                 <!-- Siswa -->
@@ -119,7 +121,7 @@
                                             <i class="ph ph-eye text-lg"></i>
                                         </a>
 
-                                        @if(auth()->user()->role === 'admin')
+                                        @if(auth()->user()->isAdmin())
                                             <div class="w-px h-4 bg-gray-200 dark:bg-slate-700"></div>
                                             <form action="{{ route('transaksi.destroy', $trx->id) }}" method="POST" onsubmit="event.preventDefault(); konfirmasiHapusKas(this);">
                                                 @csrf

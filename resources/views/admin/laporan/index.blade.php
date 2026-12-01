@@ -40,8 +40,8 @@
 
                 <form action="{{ route('laporan.peminjaman') }}" method="GET"
                     x-data="{
-                        startDate: '{{ old('start_date', now()->startOfMonth()->format('Y-m-d')) }}',
-                        endDate: '{{ old('end_date', now()->format('Y-m-d')) }}'
+                        startDate: '{{ old('start_date', now('Asia/Jakarta')->startOfMonth()->format('Y-m-d')) }}',
+                        endDate: '{{ old('end_date', now('Asia/Jakarta')->format('Y-m-d')) }}'
                     }"
                     class="mt-auto space-y-3.5">
 
@@ -139,7 +139,7 @@
                         <div class="relative">
                             <select name="kelas" class="{{ $inputClass }} pr-8 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 appearance-none cursor-pointer">
                                 <option value="all">Semua Kelas</option>
-                                @foreach((isset($daftarKelas) && $daftarKelas->count() > 0) ? $daftarKelas : ['1', '2', '3', '4', '5', '6'] as $kls)
+                                @foreach(!empty($daftarKelas) && count($daftarKelas) > 0 ? $daftarKelas : \App\Models\Anggota::DAFTAR_KELAS as $kls)
                                     <option value="{{ $kls }}">Kelas {{ $kls }}</option>
                                 @endforeach
                             </select>

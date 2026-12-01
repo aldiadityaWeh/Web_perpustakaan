@@ -1,11 +1,15 @@
 <!DOCTYPE html>
+@php
+    $pengaturanData = $pengaturan ?? \App\Models\Pengaturan::aktif();
+    $namaSekolah    = strtoupper($pengaturanData?->nama_sekolah ?: 'UPTD SDN 6 CISEUREUH');
+@endphp
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cetak Label Buku</title>
 
-    <!-- Menggunakan Tailwind CDN agar tidak error Vite -->
+    <!-- Tailwind CDN & Phosphor Icons -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
 
@@ -15,7 +19,8 @@
                 margin: 1cm;
             }
             body {
-                /* Memaksa browser mencetak warna background */
+                background: #ffffff !important;
+                padding: 0 !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
@@ -36,8 +41,8 @@
             display: flex;
             flex-direction: column;
             page-break-inside: avoid;
-            break-inside: avoid; /* Mencegah label terpotong di halaman baru */
-            background-color: white;
+            break-inside: avoid;
+            background-color: #ffffff;
         }
         .label-header {
             padding: 8px 4px;
@@ -55,7 +60,7 @@
             font-size: 16px;
             font-weight: bold;
             line-height: 1.35;
-            color: #000;
+            color: #000000;
         }
         .label-footer {
             border-top: 1px solid #d1d5db;
@@ -75,13 +80,13 @@
     <div class="max-w-6xl mx-auto mb-6 flex flex-col sm:flex-row justify-between items-center gap-4 no-print">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Preview Label Punggung Buku</h2>
-            <p class="text-gray-500 text-sm">Menampilkan <b>{{ count($buku) }}</b> label. Warna otomatis menyesuaikan kategori DDC (000-900).</p>
+            <p class="text-gray-500 text-sm">Menampilkan <b>{{ count($buku) }}</b> label. Warna otomatis menyesuaikan kategori DDC (000–900).</p>
         </div>
         <div class="flex gap-3">
-            <button onclick="window.close()" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-5 py-2.5 rounded-lg font-bold transition-all shadow-sm">
+            <button type="button" onclick="window.close()" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-5 py-2.5 rounded-lg font-bold transition-all shadow-sm cursor-pointer">
                 Batal
             </button>
-            <button onclick="window.print()" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2.5 rounded-lg font-bold flex items-center gap-2 shadow-md transition-all">
+            <button type="button" onclick="window.print()" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2.5 rounded-lg font-bold flex items-center gap-2 shadow-md transition-all cursor-pointer">
                 <i class="ph ph-printer text-xl"></i> Print Stiker
             </button>
         </div>
@@ -89,16 +94,16 @@
 
     <!-- Kertas Print -->
     <div class="max-w-6xl mx-auto label-container">
-        @foreach($buku as $b)
+        @forelse($buku as $b)
             @php
-                // MENAMPILKAN ANGKA DDC SPESIFIK JIKA ADA, JIKA KOSONG GUNAKAN KATEGORI UTAMA
-                $kodeDdcPrint = $b->ddc ?: ($b->kategori ?? '000');
+                // Tampilkan DDC spesifik jika ada, jika kosong gunakan kategori utama
+                $kodeDdcPrint  = $b->ddc ?: ($b->kategori ?: '000');
 
-                // WARNA BACKGROUND SELALU DIAMBIL DARI KATEGORI UTAMA (Bukan DDC Spesifik)
-                $kategoriUtama = $b->kategori ?? '000';
-                $awalan = substr($kategoriUtama, 0, 1);
+                // Warna background selalu diambil dari digit pertama kategori utama
+                $kategoriUtama = (string) ($b->kategori ?: '000');
+                $awalan        = substr(trim($kategoriUtama), 0, 1);
 
-                // Warna diekstrak persis dari file "WARNA LABEL PERKELAS.xlsx"
+                // Warna sesuai standar WARNA LABEL PERKELAS
                 $warnaBg = match($awalan) {
                     '0' => '#FFFF00', // Kuning
                     '1' => '#0000FF', // Biru Tua
@@ -110,28 +115,25 @@
                     '7' => '#7CEB99', // Hijau Muda
                     '8' => '#E50000', // Merah Gelap
                     '9' => '#00BFBF', // Tosca / Cyan
-                    default => '#FFFFFF'
+                    default => '#FFFFFF',
                 };
 
-                // Teks kontras: Background gelap teks putih, background terang teks hitam
-                $warnaTeks = in_array($awalan, ['1', '4', '6', '8', '9']) ? '#FFFFFF' : '#000000';
-
-                // Jika kelas 300 (Putih), tambahkan garis bawah agar tidak menyatu dengan warna kertas
-                $borderBottom = $awalan == '3' ? 'border-bottom: 2px solid #000;' : '';
+                // Teks kontras: background gelap teks putih, background terang teks hitam
+                $warnaTeks    = in_array($awalan, ['1', '4', '6', '8', '9'], true) ? '#FFFFFF' : '#000000';
+                $borderBottom = $awalan === '3' ? 'border-bottom: 2px solid #000;' : '';
 
                 // Logika Call Number (Nomor Panggil)
-                $kodePenulis = strtoupper(substr($b->pengarang ?? 'NN', 0, 3));
-                $kodeJudul = strtolower(substr($b->judul ?? 'b', 0, 1));
-
-                // Ambil Nama Sekolah dari database Pengaturan
-                $namaSekolah = $pengaturan->nama_sekolah ?? 'UPTD SDN 6 CISEUREUH';
+                $namaPengarang = trim((string) ($b->pengarang ?? '')) ?: 'NN';
+                $judulBuku     = trim((string) ($b->judul ?? '')) ?: 'b';
+                $kodePenulis   = mb_strtoupper(mb_substr($namaPengarang, 0, 3));
+                $kodeJudul     = mb_strtolower(mb_substr($judulBuku, 0, 1));
             @endphp
 
             <div class="label-box">
                 <!-- Header Kotak Warna -->
                 <div class="label-header" style="background-color: {{ $warnaBg }}; color: {{ $warnaTeks }}; {{ $borderBottom }}">
                     <div>PERPUSTAKAAN</div>
-                    <div>{{ strtoupper($namaSekolah) }}</div>
+                    <div>{{ $namaSekolah }}</div>
                 </div>
 
                 <!-- Body Label Nomor Klasifikasi -->
@@ -146,7 +148,12 @@
                     {{ $b->kode_buku ?: '-' }}
                 </div>
             </div>
-        @endforeach
+        @empty
+            <div class="w-full bg-white border border-gray-200 rounded-2xl p-10 text-center text-gray-500 no-print">
+                <i class="ph ph-tag text-4xl text-gray-300 mb-2"></i>
+                <p class="text-sm font-semibold text-gray-700">Tidak ada data buku untuk dicetak labelnya.</p>
+            </div>
+        @endforelse
     </div>
 </body>
 </html>
