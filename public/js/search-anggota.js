@@ -1,64 +1,44 @@
-document.addEventListener('DOMContentLoaded', function() {
-    const kolomPencarian = document.getElementById('searchInput');
+document.addEventListener('DOMContentLoaded', () => {
     const formPencarian = document.getElementById('searchForm');
+    const kolomPencarian = document.getElementById('searchInput');
     const wadahTabel = document.getElementById('table-container');
     const labelCari = document.getElementById('searchLabel');
     const ikonLoading = document.getElementById('loadingSpinner');
 
-    // Mengambil URL tujuan dari atribut data-url pada form
-    const urlDasar = formPencarian ? formPencarian.getAttribute('data-url') : '';
+    formPencarian?.addEventListener('submit', (e) => e.preventDefault());
+    if (!kolomPencarian || !wadahTabel) return;
+
+    const urlDasar = formPencarian?.getAttribute('data-url') ?? '';
     let batasWaktu = null;
 
-    if (formPencarian) {
-        formPencarian.addEventListener('submit', function(e) {
-            e.preventDefault();
-        });
-    }
+    const setLoading = (aktif) => {
+        wadahTabel.style.opacity = aktif ? '0.5' : '1';
+        labelCari?.classList.toggle('hidden', aktif);
+        ikonLoading?.classList.toggle('hidden', !aktif);
+    };
 
-    if (kolomPencarian && wadahTabel) {
-        kolomPencarian.addEventListener('input', function() {
-            clearTimeout(batasWaktu);
+    kolomPencarian.addEventListener('input', () => {
+        clearTimeout(batasWaktu);
+        setLoading(true);
 
-            // Efek visual redup saat mulai mengetik
-            wadahTabel.style.opacity = '0.5';
-            if (labelCari) labelCari.classList.add('hidden');
-            if (ikonLoading) ikonLoading.classList.remove('hidden');
+        batasWaktu = setTimeout(async () => {
+            const urlTujuan = `${urlDasar}?search=${encodeURIComponent(kolomPencarian.value)}`;
 
-            // Menunda request selama 300ms agar server tidak terbebani setiap ketukan
-            batasWaktu = setTimeout(() => {
-                const kueri = this.value;
-                const urlTujuan = `${urlDasar}?search=${encodeURIComponent(kueri)}`;
-
-                fetch(urlTujuan, {
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest'
-                    }
-                })
-                .then(respon => respon.text())
-                .then(html => {
-                    const parser = new DOMParser();
-                    const dokumenBaru = parser.parseFromString(html, 'text/html');
-
-                    const wadahTabelBaru = dokumenBaru.getElementById('table-container');
-                    if (wadahTabelBaru) {
-                        wadahTabel.innerHTML = wadahTabelBaru.innerHTML;
-                    }
-
-                    // Mengembalikan tampilan tombol ke normal
-                    wadahTabel.style.opacity = '1';
-                    if (labelCari) labelCari.classList.remove('hidden');
-                    if (ikonLoading) ikonLoading.classList.add('hidden');
-
-                    // Memperbarui URL di browser tanpa reload halaman
-                    window.history.pushState(null, '', urlTujuan);
-                })
-                .catch(err => {
-                    console.error('Terjadi kesalahan saat mencari data:', err);
-                    wadahTabel.style.opacity = '1';
-                    if (labelCari) labelCari.classList.remove('hidden');
-                    if (ikonLoading) ikonLoading.classList.add('hidden');
+            try {
+                const respon = await fetch(urlTujuan, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 });
-            }, 300);
-        });
-    }
+                const html = await respon.text();
+                const dokumenBaru = new DOMParser().parseFromString(html, 'text/html');
+                const wadahTabelBaru = dokumenBaru.getElementById('table-container');
+
+                if (wadahTabelBaru) wadahTabel.innerHTML = wadahTabelBaru.innerHTML;
+                window.history.pushState(null, '', urlTujuan);
+            } catch (err) {
+                console.error('Terjadi kesalahan saat mencari data:', err);
+            } finally {
+                setLoading(false);
+            }
+        }, 300);
+    });
 });

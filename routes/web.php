@@ -44,7 +44,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/profil', [ProfilController::class, 'index'])->name('profil.index');
     Route::put('/admin/profil', [ProfilController::class, 'update'])->name('profil.update');
 
-    // --- RUTE CREATE DILETAKKAN DI ATAS SEBELUM PARAMETER DINAMIS ---
     Route::get('/admin/buku/create', [BukuController::class, 'create'])->name('buku.create');
     Route::post('/admin/buku', [BukuController::class, 'store'])->name('buku.store');
 
@@ -62,6 +61,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/anggota/{anggota}', [AnggotaController::class, 'show'])->name('anggota.show');
 
     // --- Mencetak Label Buku & Kartu Anggota ---
+    
+    // Route::get('/admin/anggota/cetak-massal-anggota', [AnggotaController::class, 'cetakMassal'])->name('anggota.cetakMassal');
+    // Route::get('/admin/buku/cetak-massal-label', [BukuController::class, 'cetakMassal'])->name('buku.cetakMassal');
     Route::get('/admin/cetak-massal-anggota', [AnggotaController::class, 'cetakMassal'])->name('anggota.cetakMassal');
     Route::get('/admin/cetak-massal-label', [BukuController::class, 'cetakMassal'])->name('buku.cetakMassal');
     Route::get('/admin/anggota/{id}/cetak-kartu', [AnggotaController::class, 'cetakKartu'])->name('anggota.cetak_kartu');

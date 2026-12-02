@@ -1,64 +1,45 @@
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', () => {
     const wadahTabel = document.getElementById('table-container');
-    let batasWaktu = null;
-
     if (!wadahTabel) return;
 
-    // Gunakan Event Delegation untuk form submit di dalam wadah tabel
-    wadahTabel.addEventListener('submit', function(e) {
-        if (e.target && e.target.closest('form')) {
-            e.preventDefault();
-        }
+    let batasWaktu = null;
+
+    wadahTabel.addEventListener('submit', (e) => {
+        if (e.target.closest('form')) e.preventDefault();
     });
 
-    wadahTabel.addEventListener('input', function(e) {
-        if (e.target && e.target.id === 'searchInput') {
-            const kolomPencarian = e.target;
-            const formPencarian = kolomPencarian.closest('form');
-            const urlDasar = formPencarian ? formPencarian.getAttribute('action') : window.location.pathname;
+    wadahTabel.addEventListener('input', (e) => {
+        if (e.target.id !== 'searchInput') return;
 
-            clearTimeout(batasWaktu);
+        const kolomPencarian = e.target;
+        const urlDasar = kolomPencarian.closest('form')?.getAttribute('action') ?? window.location.pathname;
+        const tbodySaatIni = wadahTabel.querySelector('tbody');
 
-            // Beri efek buram hanya pada baris tabel (tbody) agar input pencarian tidak ikut buram
-            const tbodySaatIni = wadahTabel.querySelector('tbody');
-            if (tbodySaatIni) tbodySaatIni.style.opacity = '0.4';
+        clearTimeout(batasWaktu);
+        if (tbodySaatIni) tbodySaatIni.style.opacity = '0.4';
 
-            batasWaktu = setTimeout(() => {
-                const kueri = kolomPencarian.value;
-                const urlTujuan = `${urlDasar}?search=${encodeURIComponent(kueri)}`;
+        batasWaktu = setTimeout(async () => {
+            const urlTujuan = `${urlDasar}?search=${encodeURIComponent(kolomPencarian.value)}`;
 
-                fetch(urlTujuan, {
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest'
-                    }
-                })
-                .then(respon => respon.text())
-                .then(html => {
-                    const parser = new DOMParser();
-                    const dokumenBaru = parser.parseFromString(html, 'text/html');
-
-                    // 1. Perbarui hanya isi tabel (tbody) agar kursor di #searchInput tetap terjaga
-                    const tbodyBaru = dokumenBaru.querySelector('#table-container tbody');
-                    if (tbodyBaru && tbodySaatIni) {
-                        tbodySaatIni.innerHTML = tbodyBaru.innerHTML;
-                        tbodySaatIni.style.opacity = '1';
-                    }
-
-                    // 2. Perbarui area pagination bawaan Laravel
-                    const paginationSaatIni = document.getElementById('area-pagination');
-                    const paginationBaru = dokumenBaru.getElementById('area-pagination');
-                    if (paginationBaru && paginationSaatIni) {
-                        paginationSaatIni.innerHTML = paginationBaru.innerHTML;
-                    }
-
-                    // Perbarui URL di browser secara asinkron tanpa reload
-                    window.history.pushState(null, '', urlTujuan);
-                })
-                .catch(err => {
-                    console.error('Terjadi kesalahan pencarian AJAX:', err);
-                    if (tbodySaatIni) tbodySaatIni.style.opacity = '1';
+            try {
+                const respon = await fetch(urlTujuan, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 });
-            }, 300);
-        }
+                const dokumenBaru = new DOMParser().parseFromString(await respon.text(), 'text/html');
+
+                const tbodyBaru = dokumenBaru.querySelector('#table-container tbody');
+                if (tbodyBaru && tbodySaatIni) tbodySaatIni.innerHTML = tbodyBaru.innerHTML;
+
+                const paginationSaatIni = document.getElementById('area-pagination');
+                const paginationBaru = dokumenBaru.getElementById('area-pagination');
+                if (paginationBaru && paginationSaatIni) paginationSaatIni.innerHTML = paginationBaru.innerHTML;
+
+                window.history.pushState(null, '', urlTujuan);
+            } catch (err) {
+                console.error('Terjadi kesalahan pencarian AJAX:', err);
+            } finally {
+                if (tbodySaatIni) tbodySaatIni.style.opacity = '1';
+            }
+        }, 300);
     });
 });

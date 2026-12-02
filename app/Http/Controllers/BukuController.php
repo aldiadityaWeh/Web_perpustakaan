@@ -10,6 +10,7 @@ use Illuminate\Validation\Rule;
 
 class BukuController extends Controller
 {
+    // Menampilkan data buku
     public function index(Request $request)
     {
         $bukus = Buku::query()
@@ -33,6 +34,7 @@ class BukuController extends Controller
         return view('admin.buku.index', compact('bukus', 'kategoriTersedia'));
     }
 
+    
     public function create()
     {
         return view('admin.buku.create');

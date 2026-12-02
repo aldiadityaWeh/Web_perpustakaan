@@ -1,19 +1,49 @@
 document.addEventListener('DOMContentLoaded', () => {
-    if (typeof window.analisisData === 'undefined') return;
+    if (typeof window.analisisData === 'undefined' || typeof Chart === 'undefined') return;
 
     Chart.defaults.font.family = "'Inter', sans-serif";
-    Chart.defaults.color = '#9ca3af';
 
-    renderLineChart(window.analisisData);
-    renderDonutChart(window.analisisData);
+    const renderAllCharts = () => {
+        const theme = getChartTheme();
+        Chart.defaults.color = theme.text;
+        renderLineChart(window.analisisData, theme);
+        renderDonutChart(window.analisisData, theme);
+    };
+
+    renderAllCharts();
+
+    let lastDark = document.documentElement.classList.contains('dark');
+    new MutationObserver(() => {
+        const currentDark = document.documentElement.classList.contains('dark');
+        if (currentDark !== lastDark) {
+            lastDark = currentDark;
+            renderAllCharts();
+        }
+    }).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class'],
+    });
 });
 
-// 1. Line Chart: Tren Peminjaman
-function renderLineChart(data) {
+function getChartTheme() {
+    const isDark = document.documentElement.classList.contains('dark');
+    return {
+        text: isDark ? '#94a3b8' : '#64748b',
+        grid: isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(156, 163, 175, 0.2)',
+        pointBg: isDark ? '#1e293b' : '#ffffff',
+        tooltipBg: isDark ? '#0f172a' : '#1e293b',
+        tooltipText: '#f8fafc',
+    };
+}
+
+function renderLineChart(data, theme) {
     const canvas = document.getElementById('lineChartPeminjaman');
     if (!canvas) return;
 
     Chart.getChart(canvas)?.destroy();
+
+    const labels = Array.isArray(data.chartDates) ? data.chartDates : [];
+    const values = Array.isArray(data.chartData) ? data.chartData : [];
 
     const gradient = canvas.getContext('2d').createLinearGradient(0, 0, 0, 170);
     gradient.addColorStop(0, 'rgba(139, 92, 246, 0.4)');
@@ -22,16 +52,16 @@ function renderLineChart(data) {
     new Chart(canvas, {
         type: 'line',
         data: {
-            labels: data.chartDates,
+            labels,
             datasets: [{
                 label: 'Peminjaman',
-                data: data.chartData,
+                data: values,
                 borderColor: '#8b5cf6',
                 backgroundColor: gradient,
                 borderWidth: 2,
                 tension: 0.4,
                 fill: true,
-                pointBackgroundColor: '#ffffff',
+                pointBackgroundColor: theme.pointBg,
                 pointBorderColor: '#8b5cf6',
                 pointBorderWidth: 2,
                 pointRadius: 3,
@@ -44,6 +74,9 @@ function renderLineChart(data) {
             plugins: {
                 legend: { display: false },
                 tooltip: {
+                    backgroundColor: theme.tooltipBg,
+                    titleColor: theme.tooltipText,
+                    bodyColor: theme.tooltipText,
                     callbacks: {
                         label: (ctx) => ` ${ctx.parsed.y} Buku Dipinjam`,
                     },
@@ -52,12 +85,12 @@ function renderLineChart(data) {
             scales: {
                 y: {
                     beginAtZero: true,
-                    ticks: { stepSize: 1, precision: 0, font: { size: 10 } },
+                    ticks: { precision: 0, color: theme.text, font: { size: 10 } },
                     border: { dash: [4, 4] },
-                    grid: { color: 'rgba(156, 163, 175, 0.15)' },
+                    grid: { color: theme.grid },
                 },
                 x: {
-                    ticks: { font: { size: 10 } },
+                    ticks: { color: theme.text, font: { size: 10 } },
                     grid: { display: false },
                 },
             },
@@ -65,10 +98,13 @@ function renderLineChart(data) {
     });
 }
 
-// 2. Donut Chart: Distribusi Kategori DDC (000 - 900)
-function renderDonutChart(data) {
+function renderDonutChart(data, theme) {
     const canvas = document.getElementById('donutChartKategori');
     if (!canvas) return;
+
+    const labels = Array.isArray(data.labelKategori) ? data.labelKategori : [];
+    const values = Array.isArray(data.dataKategori) ? data.dataKategori : [];
+    if (values.length === 0) return;
 
     Chart.getChart(canvas)?.destroy();
 
@@ -80,10 +116,10 @@ function renderDonutChart(data) {
     new Chart(canvas, {
         type: 'doughnut',
         data: {
-            labels: data.labelKategori,
+            labels,
             datasets: [{
-                data: data.dataKategori,
-                backgroundColor: data.dataKategori.map((_, i) => colors[i % colors.length]),
+                data: values,
+                backgroundColor: values.map((_, i) => colors[i % colors.length]),
                 borderWidth: 0,
                 hoverOffset: 4,
             }],
@@ -96,6 +132,7 @@ function renderDonutChart(data) {
                 legend: {
                     position: 'right',
                     labels: {
+                        color: theme.text,
                         usePointStyle: true,
                         pointStyle: 'circle',
                         boxWidth: 8,
@@ -104,6 +141,9 @@ function renderDonutChart(data) {
                     },
                 },
                 tooltip: {
+                    backgroundColor: theme.tooltipBg,
+                    titleColor: theme.tooltipText,
+                    bodyColor: theme.tooltipText,
                     callbacks: {
                         label: (ctx) => ` ${ctx.label}: ${ctx.parsed} Judul`,
                     },

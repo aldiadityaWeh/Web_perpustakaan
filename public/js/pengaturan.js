@@ -3,17 +3,20 @@ window.pengaturanPage = () => ({
     modalEdit: false,
     edit: { id: '', name: '', email: '' },
 
-    bukaEdit(data) {
+    bukaEdit(data = {}) {
         this.edit = {
-            id: data.id,
-            name: data.name,
-            email: data.email,
+            id: data.id ?? '',
+            name: data.name ?? '',
+            email: data.email ?? '',
         };
         this.modalEdit = true;
     },
 });
 
 window.konfirmasiHapusPetugas = (id) => {
+    const form = document.getElementById(`delete-form-petugas-${id}`);
+    if (!form) return;
+
     const isDark = document.documentElement.classList.contains('dark');
 
     Swal.fire({
@@ -31,11 +34,11 @@ window.konfirmasiHapusPetugas = (id) => {
         customClass: {
             popup: 'rounded-2xl shadow-xl border ' + (isDark ? 'border-slate-700' : 'border-transparent'),
             confirmButton: 'px-5 py-2.5 rounded-lg text-sm font-bold shadow-sm',
-            cancelButton: 'px-5 py-2.5 rounded-lg text-sm font-bold shadow-sm text-gray-800 dark:text-gray-200',
+            cancelButton: 'px-5 py-2.5 rounded-lg text-sm font-bold shadow-sm text-white',
         },
     }).then((result) => {
         if (result.isConfirmed) {
-            document.getElementById('delete-form-petugas-' + id).submit();
+            form.submit();
         }
     });
 };
