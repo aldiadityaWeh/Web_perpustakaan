@@ -1,22 +1,6 @@
 <x-admin-layout>
     <x-slot:title>Dashboard - Sistem Perpustakaan</x-slot:title>
 
-    @php
-        $ringkasan = [
-            ['route' => 'buku.index',         'label' => 'Stok Tersedia', 'nilai' => $totalBuku,      'satuan' => 'Buku',      'ikon' => 'buku.png',       'bg' => 'bg-blue-50 dark:bg-blue-500/10',       'hover' => 'hover:border-purple-300 dark:hover:border-purple-500/50'],
-            ['route' => 'anggota.index',      'label' => 'Anggota Aktif', 'nilai' => $anggotaAktif,   'satuan' => 'Siswa',     'ikon' => 'anggota.png',    'bg' => 'bg-emerald-50 dark:bg-emerald-500/10', 'hover' => 'hover:border-purple-300 dark:hover:border-purple-500/50'],
-            ['route' => 'pengembalian.index', 'label' => 'Dipinjam',      'nilai' => $sedangDipinjam, 'satuan' => 'Buku',      'ikon' => 'peminjaman.png', 'bg' => 'bg-amber-50 dark:bg-amber-500/10',     'hover' => 'hover:border-purple-300 dark:hover:border-purple-500/50'],
-            ['route' => 'pengembalian.index', 'label' => 'Jatuh Tempo',   'nilai' => $jatuhTempo,     'satuan' => 'Transaksi', 'ikon' => 'alert.png',      'bg' => 'bg-red-50 dark:bg-red-500/10',         'hover' => 'hover:border-red-300 dark:hover:border-red-500/50'],
-        ];
-
-        $aksiCepat = [
-            ['route' => 'peminjaman.create',  'label' => 'Peminjaman Baru', 'ikon' => 'peminjaman.png',   'style' => 'bg-purple-50 dark:bg-purple-500/10 hover:bg-purple-100 dark:hover:bg-purple-500/20 text-purple-700 dark:text-purple-400 border-purple-100 dark:border-purple-500/20',     'adminOnly' => false],
-            ['route' => 'pengembalian.index', 'label' => 'Pengembalian',    'ikon' => 'pengembalian.png', 'style' => 'bg-indigo-50 dark:bg-indigo-500/10 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 border-indigo-100 dark:border-indigo-500/20',     'adminOnly' => false],
-            ['route' => 'buku.create',        'label' => 'Tambah Buku',     'ikon' => 'buku.png',         'style' => 'bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-500/20', 'adminOnly' => true],
-            ['route' => 'anggota.create',     'label' => 'Tambah Anggota',  'ikon' => 'anggota-plus.png', 'style' => 'bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-100 dark:border-amber-500/20',             'adminOnly' => true],
-        ];
-    @endphp
-
     <div class="w-full space-y-4">
 
         {{-- BARIS 1: HEADER --}}
@@ -35,20 +19,63 @@
 
         {{-- BARIS 2: 4 KARTU RINGKASAN --}}
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            @foreach($ringkasan as $item)
-                <a href="{{ route($item['route']) }}" class="group bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-slate-700 flex items-center gap-3.5 {{ $item['hover'] }} hover:shadow-md transition-all">
-                    <div class="h-11 w-11 rounded-xl {{ $item['bg'] }} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                        <img src="{{ asset('images/' . $item['ikon']) }}" alt="{{ $item['label'] }}" class="w-6 h-6 object-contain dark:opacity-90">
-                    </div>
-                    <div class="min-w-0">
-                        <p class="text-[11px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider">{{ $item['label'] }}</p>
-                        <h3 class="text-xl font-black text-gray-800 dark:text-slate-100 leading-tight mt-0.5">
-                            {{ number_format($item['nilai'], 0, ',', '.') }}
-                            <span class="text-xs font-medium text-gray-500 dark:text-slate-400">{{ $item['satuan'] }}</span>
-                        </h3>
-                    </div>
-                </a>
-            @endforeach
+
+            {{-- Kartu 1: Stok Tersedia --}}
+            <a href="{{ route('buku.index') }}" class="group bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-slate-700 flex items-center gap-3.5 hover:border-purple-300 dark:hover:border-purple-500/50 hover:shadow-md transition-all">
+                <div class="h-11 w-11 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <img src="{{ asset('images/buku.png') }}" alt="Stok Tersedia" class="w-6 h-6 object-contain dark:opacity-90">
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[11px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider">Stok Tersedia</p>
+                    <h3 class="text-xl font-black text-gray-800 dark:text-slate-100 leading-tight mt-0.5">
+                        {{ number_format($totalBuku, 0, ',', '.') }}
+                        <span class="text-xs font-medium text-gray-500 dark:text-slate-400">Buku</span>
+                    </h3>
+                </div>
+            </a>
+
+            {{-- Kartu 2: Anggota Aktif --}}
+            <a href="{{ route('anggota.index') }}" class="group bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-slate-700 flex items-center gap-3.5 hover:border-purple-300 dark:hover:border-purple-500/50 hover:shadow-md transition-all">
+                <div class="h-11 w-11 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <img src="{{ asset('images/anggota.png') }}" alt="Anggota Aktif" class="w-6 h-6 object-contain dark:opacity-90">
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[11px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider">Anggota Aktif</p>
+                    <h3 class="text-xl font-black text-gray-800 dark:text-slate-100 leading-tight mt-0.5">
+                        {{ number_format($anggotaAktif, 0, ',', '.') }}
+                        <span class="text-xs font-medium text-gray-500 dark:text-slate-400">Siswa</span>
+                    </h3>
+                </div>
+            </a>
+
+            {{-- Kartu 3: Dipinjam --}}
+            <a href="{{ route('peminjaman.index') }}" class="group bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-slate-700 flex items-center gap-3.5 hover:border-purple-300 dark:hover:border-purple-500/50 hover:shadow-md transition-all">
+                <div class="h-11 w-11 rounded-xl bg-amber-50 dark:bg-amber-500/10 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <img src="{{ asset('images/peminjaman.png') }}" alt="Dipinjam" class="w-6 h-6 object-contain dark:opacity-90">
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[11px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider">Dipinjam</p>
+                    <h3 class="text-xl font-black text-gray-800 dark:text-slate-100 leading-tight mt-0.5">
+                        {{ number_format($sedangDipinjam, 0, ',', '.') }}
+                        <span class="text-xs font-medium text-gray-500 dark:text-slate-400">Buku</span>
+                    </h3>
+                </div>
+            </a>
+
+            {{-- Kartu 4: Jatuh Tempo --}}
+            <a href="{{ route('peminjaman.index') }}" class="group bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-slate-700 flex items-center gap-3.5 hover:border-red-300 dark:hover:border-red-500/50 hover:shadow-md transition-all">
+                <div class="h-11 w-11 rounded-xl bg-red-50 dark:bg-red-500/10 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <img src="{{ asset('images/alert.png') }}" alt="Jatuh Tempo" class="w-6 h-6 object-contain dark:opacity-90">
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[11px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider">Jatuh Tempo</p>
+                    <h3 class="text-xl font-black text-gray-800 dark:text-slate-100 leading-tight mt-0.5">
+                        {{ number_format($jatuhTempo, 0, ',', '.') }}
+                        <span class="text-xs font-medium text-gray-500 dark:text-slate-400">Transaksi</span>
+                    </h3>
+                </div>
+            </a>
+
         </div>
 
         {{-- BARIS 3: FITUR ALL & PERLU PERHATIAN --}}
@@ -66,13 +93,29 @@
                 </a>
 
                 <div class="grid grid-cols-2 gap-2.5 flex-1">
-                    @foreach($aksiCepat as $aksi)
-                        @continue($aksi['adminOnly'] && !auth()->user()?->isAdmin())
-                        <a href="{{ route($aksi['route']) }}" class="group flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-all text-center {{ $aksi['style'] }}">
-                            <img src="{{ asset('images/' . $aksi['ikon']) }}" alt="{{ $aksi['label'] }}" class="w-6 h-6 object-contain group-hover:scale-110 transition-transform dark:opacity-90">
-                            <span class="text-xs font-semibold">{{ $aksi['label'] }}</span>
+                    {{-- Tombol Umum (Admin & Petugas) --}}
+                    <a href="{{ route('peminjaman.create') }}" class="group flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-all text-center bg-purple-50 dark:bg-purple-500/10 hover:bg-purple-100 dark:hover:bg-purple-500/20 text-purple-700 dark:text-purple-400 border-purple-100 dark:border-purple-500/20">
+                        <img src="{{ asset('images/peminjaman.png') }}" alt="Peminjaman Baru" class="w-6 h-6 object-contain group-hover:scale-110 transition-transform dark:opacity-90">
+                        <span class="text-xs font-semibold">Peminjaman Baru</span>
+                    </a>
+
+                    <a href="{{ route('pengembalian.index') }}" class="group flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-all text-center bg-indigo-50 dark:bg-indigo-500/10 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 border-indigo-100 dark:border-indigo-500/20">
+                        <img src="{{ asset('images/pengembalian.png') }}" alt="Pengembalian" class="w-6 h-6 object-contain group-hover:scale-110 transition-transform dark:opacity-90">
+                        <span class="text-xs font-semibold">Pengembalian</span>
+                    </a>
+
+                    {{-- Tombol Khusus Admin --}}
+                    @if(auth()->user()?->isAdmin())
+                        <a href="{{ route('buku.create') }}" class="group flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-all text-center bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-500/20">
+                            <img src="{{ asset('images/buku.png') }}" alt="Tambah Buku" class="w-6 h-6 object-contain group-hover:scale-110 transition-transform dark:opacity-90">
+                            <span class="text-xs font-semibold">Tambah Buku</span>
                         </a>
-                    @endforeach
+
+                        <a href="{{ route('anggota.create') }}" class="group flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-all text-center bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-100 dark:border-amber-500/20">
+                            <img src="{{ asset('images/anggota-plus.png') }}" alt="Tambah Anggota" class="w-6 h-6 object-contain group-hover:scale-110 transition-transform dark:opacity-90">
+                            <span class="text-xs font-semibold">Tambah Anggota</span>
+                        </a>
+                    @endif
                 </div>
             </div>
 
