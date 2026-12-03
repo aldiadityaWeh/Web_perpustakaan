@@ -34,36 +34,63 @@ Route::post('/logout', [AuthController::class, 'logout'])
 
 /*
 |--------------------------------------------------------------------------
+| RUTE KHUSUS ADMIN (HAK AKSES PENUH)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    // --- Generate Kode Buku Otomatis ---
+    Route::get('/admin/generate-kode-buku', [BukuController::class, 'generateKode'])->name('buku.generateKode');
+
+    // --- Rute Create, Store, Edit, Update, & Destroy Buku ---
+    Route::get('/admin/buku/create', [BukuController::class, 'create'])->name('buku.create');
+    Route::post('/admin/buku', [BukuController::class, 'store'])->name('buku.store');
+    Route::get('/admin/buku/{buku}/edit', [BukuController::class, 'edit'])->name('buku.edit');
+    Route::put('/admin/buku/{buku}', [BukuController::class, 'update'])->name('buku.update');
+    Route::delete('/admin/buku/{buku}', [BukuController::class, 'destroy'])->name('buku.destroy');
+
+    // --- Rute Create, Store, Edit, Update, & Destroy Anggota ---
+    Route::get('/admin/anggota/create', [AnggotaController::class, 'create'])->name('anggota.create');
+    Route::post('/admin/anggota', [AnggotaController::class, 'store'])->name('anggota.store');
+    Route::get('/admin/anggota/{anggota}/edit', [AnggotaController::class, 'edit'])->name('anggota.edit');
+    Route::put('/admin/anggota/{anggota}', [AnggotaController::class, 'update'])->name('anggota.update');
+    Route::delete('/admin/anggota/{anggota}', [AnggotaController::class, 'destroy'])->name('anggota.destroy');
+
+    // --- Hak Hapus Sirkulasi & Kas ---
+    Route::resource('/admin/peminjaman', PeminjamanController::class)->only(['destroy']);
+    Route::resource('/admin/pengembalian', PengembalianController::class)->only(['destroy']);
+    Route::resource('/admin/transaksi', TransaksiController::class)->only(['destroy']);
+
+    // --- Pengaturan Sistem & Manajemen Petugas ---
+    Route::get('/admin/pengaturan', [PengaturanController::class, 'index'])->name('pengaturan.index');
+    Route::put('/admin/pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');
+    Route::post('/admin/pengaturan/petugas', [PengaturanController::class, 'storePetugas'])->name('pengaturan.petugas.store');
+    Route::put('/admin/pengaturan/petugas/{id}', [PengaturanController::class, 'updatePetugas'])->name('pengaturan.petugas.update');
+    Route::delete('/admin/pengaturan/petugas/{id}', [PengaturanController::class, 'destroyPetugas'])->name('pengaturan.petugas.destroy');
+});
+
+/*
+|--------------------------------------------------------------------------
 | RUTE UMUM (ADMIN & PETUGAS)
 |--------------------------------------------------------------------------
 */
-
 Route::middleware('auth')->group(function () {
     // --- Dashboard & Profil ---
     Route::get('/admin/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/admin/profil', [ProfilController::class, 'index'])->name('profil.index');
     Route::put('/admin/profil', [ProfilController::class, 'update'])->name('profil.update');
 
-    Route::get('/admin/buku/create', [BukuController::class, 'create'])->name('buku.create');
-    Route::post('/admin/buku', [BukuController::class, 'store'])->name('buku.store');
-
-    Route::get('/admin/anggota/create', [AnggotaController::class, 'create'])->name('anggota.create');
-    Route::post('/admin/anggota', [AnggotaController::class, 'store'])->name('anggota.store');
-
+    // --- Form Sirkulasi ---
     Route::get('/admin/peminjaman/create', [PeminjamanController::class, 'create'])->name('peminjaman.create');
     Route::get('/admin/pengembalian/create', [PengembalianController::class, 'create'])->name('pengembalian.create');
 
     // --- Akses Baca (Read-Only) Buku & Anggota ---
     Route::get('/admin/buku', [BukuController::class, 'index'])->name('buku.index');
-    Route::get('/admin/buku/{buku}', [BukuController::class, 'show'])->name('buku.show');
+    Route::get('/admin/buku/{buku}', [BukuController::class, 'show'])->whereNumber('buku')->name('buku.show');
 
     Route::get('/admin/anggota', [AnggotaController::class, 'index'])->name('anggota.index');
-    Route::get('/admin/anggota/{anggota}', [AnggotaController::class, 'show'])->name('anggota.show');
+    Route::get('/admin/anggota/{anggota}', [AnggotaController::class, 'show'])->whereNumber('anggota')->name('anggota.show');
 
     // --- Mencetak Label Buku & Kartu Anggota ---
-    
-    // Route::get('/admin/anggota/cetak-massal-anggota', [AnggotaController::class, 'cetakMassal'])->name('anggota.cetakMassal');
-    // Route::get('/admin/buku/cetak-massal-label', [BukuController::class, 'cetakMassal'])->name('buku.cetakMassal');
     Route::get('/admin/cetak-massal-anggota', [AnggotaController::class, 'cetakMassal'])->name('anggota.cetakMassal');
     Route::get('/admin/cetak-massal-label', [BukuController::class, 'cetakMassal'])->name('buku.cetakMassal');
     Route::get('/admin/anggota/{id}/cetak-kartu', [AnggotaController::class, 'cetakKartu'])->name('anggota.cetak_kartu');
@@ -92,36 +119,4 @@ Route::middleware('auth')->group(function () {
     Route::post('/admin/kiosk-peminjaman/auth', [KioskController::class, 'authenticate'])->name('kiosk.auth');
     Route::get('/admin/kiosk-peminjaman/katalog', [KioskController::class, 'katalog'])->name('kiosk.katalog');
     Route::post('/admin/kiosk-peminjaman/store', [KioskController::class, 'store'])->name('kiosk.store');
-});
-
-/*
-|--------------------------------------------------------------------------
-| RUTE KHUSUS ADMIN (HAK AKSES PENUH)
-|--------------------------------------------------------------------------
-*/
-Route::middleware(['auth', 'role:admin'])->group(function () {
-    // --- Generate Kode Buku Otomatis ---
-    Route::get('/admin/generate-kode-buku', [BukuController::class, 'generateKode'])->name('buku.generateKode');
-
-    // --- Rute Edit, Update, & Destroy Buku ---
-    Route::get('/admin/buku/{buku}/edit', [BukuController::class, 'edit'])->name('buku.edit');
-    Route::put('/admin/buku/{buku}', [BukuController::class, 'update'])->name('buku.update');
-    Route::delete('/admin/buku/{buku}', [BukuController::class, 'destroy'])->name('buku.destroy');
-
-    // --- Rute Edit, Update, & Destroy Anggota ---
-    Route::get('/admin/anggota/{anggota}/edit', [AnggotaController::class, 'edit'])->name('anggota.edit');
-    Route::put('/admin/anggota/{anggota}', [AnggotaController::class, 'update'])->name('anggota.update');
-    Route::delete('/admin/anggota/{anggota}', [AnggotaController::class, 'destroy'])->name('anggota.destroy');
-
-    // --- Hak Hapus Sirkulasi & Kas ---
-    Route::resource('/admin/peminjaman', PeminjamanController::class)->only(['destroy']);
-    Route::resource('/admin/pengembalian', PengembalianController::class)->only(['destroy']);
-    Route::resource('/admin/transaksi', TransaksiController::class)->only(['destroy']);
-
-    // --- Pengaturan Sistem & Manajemen Petugas ---
-    Route::get('/admin/pengaturan', [PengaturanController::class, 'index'])->name('pengaturan.index');
-    Route::put('/admin/pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');
-    Route::post('/admin/pengaturan/petugas', [PengaturanController::class, 'storePetugas'])->name('pengaturan.petugas.store');
-    Route::put('/admin/pengaturan/petugas/{id}', [PengaturanController::class, 'updatePetugas'])->name('pengaturan.petugas.update');
-    Route::delete('/admin/pengaturan/petugas/{id}', [PengaturanController::class, 'destroyPetugas'])->name('pengaturan.petugas.destroy');
 });
